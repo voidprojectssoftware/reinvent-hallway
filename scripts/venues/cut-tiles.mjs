@@ -10,7 +10,11 @@
 // `source` is a Protomaps basemap archive, a URL or a local .pmtiles path. It
 // defaults to one pinned daily build of the whole planet, read with HTTP range
 // requests, so only the tiles over the Strip are downloaded (about 100
-// requests). The data is OpenStreetMap (ODbL), credited on the map.
+// requests). Protomaps keeps only recent builds, so when the pin has expired
+// the newest daily build from the last 14 days is used instead
+// (tiles-source.mjs, issue #127). The build used is written beside the tiles
+// as tiles/source.json, which ships with them, so a deploy says which map it
+// carried. The data is OpenStreetMap (ODbL), credited on the map.
 //
 // Adapted from the Halloween weekend map's scripts/make-basemap-tiles.mjs
 // (its ADR 0006): one file per tile needs nothing from the server beyond
@@ -19,8 +23,15 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { PMTiles, FetchSource } from "pmtiles";
+import { resolveTilesSource } from "./tiles-source.mjs";
 
-const source = process.argv[2] ?? "https://build.protomaps.com/20261110.pmtiles";
+const resolved = await resolveTilesSource({ arg: process.argv[2], log: (line) => console.log(line) });
+const { source } = resolved;
+console.log(
+  resolved.build
+    ? `Using Protomaps build ${resolved.build}${resolved.fallback ? ` (fallback; pinned ${resolved.pinned} is unavailable)` : " (pinned)"}: ${source}`
+    : `Using the source given: ${source}`,
+);
 // The Strip from below MGM Grand to the Sahara monorail station, with a margin.
 // The same box as `campus` in apps/web/src/map/campus.ts.
 const south = 36.075;
@@ -119,4 +130,9 @@ for (let z = minZ; z <= maxZ; z++) {
   }
   console.log(`z${z}: ${jobs.length} tiles`);
 }
+mkdirSync(out, { recursive: true });
+writeFileSync(
+  new URL("source.json", out),
+  `${JSON.stringify({ source, build: resolved.build, pinned: resolved.pinned, fallback: resolved.fallback, cutAt: new Date().toISOString() }, null, 2)}\n`,
+);
 console.log(`${files} files, ${(bytes / 1024).toFixed(0)} KiB, largest ${(largest / 1024).toFixed(0)} KiB, from ${source}`);

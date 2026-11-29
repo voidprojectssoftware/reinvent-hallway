@@ -86,7 +86,9 @@ flowchart TD
    not the one `wrangler.jsonc` names, or the production config has a
    problem (ids unset, `DEV_SIGN_IN` present, a secret written as a var,
    observability on, no custom domain). Then, stopping at the first failure:
-   `npm ci`, `npm run verify`, `npm run tiles` (the map's streets, ADR 0029),
+   `npm ci`, `npm run verify`, `npm run tiles` (the map's streets, ADR 0029; it prints the Protomaps
+   build used and records it in `tiles/source.json`, falling back to the
+   newest daily build when the pin has expired),
    `npm run build` (the web app and the card fonts, ADR 0012),
    `wrangler d1 migrations apply DB --remote --env production`, and
    `wrangler deploy --env production`. wrangler prints the custom domain.
