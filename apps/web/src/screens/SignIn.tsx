@@ -12,7 +12,7 @@
 // A provider that refused comes back here with `?error=<kind>&provider=<p>`
 // (ADR 0018), said under the buttons; `account-exists` has its own page.
 import { useState, type FormEvent } from "react";
-import { redirect, useLoaderData, useNavigate } from "react-router";
+import { Link, redirect, useLoaderData, useNavigate } from "react-router";
 import { api, type SignInOptions } from "../api/client.ts";
 import { ProviderButtons } from "../signin/ProviderButtons.tsx";
 import { refusalOf, signInRefusalText, type Refusal } from "../signin/providers.ts";
@@ -77,6 +77,9 @@ export function SignIn() {
         </Empty>
       )}
 
+      <p className="gfoot">
+        <Link to="/privacy">Privacy: what Hallway keeps and who sees it</Link>
+      </p>
       <MadeBy />
     </Screen>
   );

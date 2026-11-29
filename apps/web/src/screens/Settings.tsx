@@ -1,5 +1,6 @@
 // Settings (docs/design/settings.html): my card, who sees my week, the
-// calendar feed, agent tokens, the providers I sign in with, sign out. Token management and the feed are
+// calendar feed, agent tokens, the providers I sign in with, the privacy
+// page, sign out. Token management and the feed are
 // for a person signed in, never an agent token (ADR 0008); the web app is
 // always the person, by its cookie.
 import type { AgentToken, CalendarFeed, ContactImport, Identity, Me, SignInProvider } from "@hallway/contracts";
@@ -81,6 +82,11 @@ export function Settings() {
         <ul className="group">
           <li>
             <WhyRow section="schedule" />
+          </li>
+          <li>
+            <Link className="cell action lead" to="/privacy">
+              Privacy
+            </Link>
           </li>
         </ul>
       </section>

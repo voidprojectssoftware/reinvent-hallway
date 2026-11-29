@@ -12,6 +12,7 @@ import { MyWeek, myWeekLoader } from "./screens/MyWeek.tsx";
 import { Network, networkLoader } from "./screens/Network.tsx";
 import { NotFound } from "./screens/NotFound.tsx";
 import { Person, personLoader } from "./screens/Person.tsx";
+import { Privacy } from "./screens/Privacy.tsx";
 import { Profile, profileLoader } from "./screens/Profile.tsx";
 import { Session, sessionLoader } from "./screens/Session.tsx";
 import { Sessions, sessionsLoader } from "./screens/Sessions.tsx";
@@ -47,6 +48,8 @@ export const router = createBrowserRouter([
           { path: "/share/post", element: <Compose />, loader: composeLoader },
           { path: "/sessions", element: <Sessions />, loader: sessionsLoader },
           { path: "/sessions/:sessionId", element: <Session />, loader: sessionLoader },
+          // Public, signed in or not (#121); LinkedIn's app form names it.
+          { path: "/privacy", element: <Privacy /> },
           // /@handle. Static paths above win over this one; Person shows
           // NotFound for a segment without the @.
           { path: "/:segment", element: <Person />, loader: personLoader },
@@ -68,6 +71,7 @@ const titles: Record<string, string> = {
   "/share/post": "Tell people you're going",
   "/sign-in": "Sign in",
   "/sign-in/account-exists": "You already have an account",
+  "/privacy": "Privacy",
 };
 
 const titleOf = (pathname: string): string | undefined => titles[pathname.replace(/(.)\/$/, "$1")];
