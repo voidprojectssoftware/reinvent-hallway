@@ -3,9 +3,28 @@
 // comments: a write replaces one value in place and never reformats it.
 // Adapted from void-crm's scripts/deploy/config.mjs.
 import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const configPath = fileURLToPath(new URL("../../apps/api/wrangler.jsonc", import.meta.url));
+/** The config wrangler deploys: the only one the scripts ever act on. */
+export const committedConfigPath = fileURLToPath(new URL("../../apps/api/wrangler.jsonc", import.meta.url));
+
+/**
+ * The config the scripts read: the committed one, or for the tests a fixture
+ * named by HALLWAY_DEPLOY_CONFIG (an unset copy in a temp dir, #125). wrangler
+ * still deploys the committed file, so a script given a fixture checks it and
+ * refuses, and never reaches an account (`onlyCommittedConfig`).
+ */
+export const configPath = process.env.HALLWAY_DEPLOY_CONFIG ? resolve(process.env.HALLWAY_DEPLOY_CONFIG) : committedConfigPath;
+
+/** Throws unless the scripts are reading the committed config; called before anything reaches wrangler. */
+export function onlyCommittedConfig(path = configPath) {
+  if (path !== committedConfigPath) {
+    throw new Error(
+      `HALLWAY_DEPLOY_CONFIG names ${path}, not apps/api/wrangler.jsonc. A fixture config is only checked, never acted on: unset HALLWAY_DEPLOY_CONFIG.`,
+    );
+  }
+}
 
 /** What account_id and database_id hold until `npm run deploy:setup` writes them. */
 export const placeholder = "set-by-deploy-setup";

@@ -10,6 +10,11 @@ run setup, secrets or a real deploy, never run `wrangler login`, and never
 create anything in a real account**: this machine's wrangler login reaches the
 owner's accounts. Builders check a change with `npm run deploy -- --dry-run`
 and `node --test scripts/deploy/deploy.test.mjs` (a fake wrangler on PATH).
+The committed `wrangler.jsonc` carries production's real ids, and the tests
+check it as it is; a test that needs a config setup has not written runs
+against a temp copy with the placeholders, named by `HALLWAY_DEPLOY_CONFIG`
+(#125). A script handed such a copy only checks it and refuses: it never
+reaches wrangler.
 
 The scripts are in `scripts/deploy/`. Every one that touches Cloudflare names
 the account explicitly, refuses the owner's personal account by id, and asks

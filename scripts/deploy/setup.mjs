@@ -15,7 +15,7 @@
 import process from "node:process";
 import { parseArgs } from "node:util";
 import { chooseAccount, confirmAccount, wranglerRunner } from "./account.mjs";
-import { problems, readConfig, setValue, writeConfig } from "./config.mjs";
+import { onlyCommittedConfig, problems, readConfig, setValue, writeConfig } from "./config.mjs";
 
 export const databaseName = "hallway";
 export const host = "hallway.voidprojects.ai";
@@ -104,6 +104,7 @@ async function main() {
     console.log(`Note: wrangler.jsonc named account ${previous}; it will name ${accountId}.`);
   }
 
+  onlyCommittedConfig();
   const wrangler = wranglerRunner({ accountId });
   const account = confirmAccount(wrangler, accountId);
   console.log(`Account: ${account.name} (${accountId})${account.email ? `, logged in as ${account.email}` : ""}\n`);

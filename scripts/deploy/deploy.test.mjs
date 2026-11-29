@@ -2,7 +2,13 @@
 // each a small script that records its arguments, its stdin and the account
 // it was given, and answers from a made-up account. Nothing here reaches
 // Cloudflare. Every id is made up except the personal account's, which is
-// written down only to be refused.
+// written down only to be refused, and the Void Projects account's, which the
+// committed config names.
+//
+// The committed apps/api/wrangler.jsonc carries production's real ids (#125).
+// A test that needs a config setup has not touched yet runs against `unset`,
+// a copy with both ids put back to the placeholder, written to a temp dir and
+// handed to a script by HALLWAY_DEPLOY_CONFIG.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,8 +16,8 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { accountName, chooseAccount, confirmAccount, personalAccountId, wranglerRunner } from "./account.mjs";
-import { parseJsonc, placeholder, problems, readConfig, setValue } from "./config.mjs";
+import { accountName, chooseAccount, confirmAccount, personalAccountId, voidProjectsAccountId, wranglerRunner } from "./account.mjs";
+import { committedConfigPath, configPath, onlyCommittedConfig, parseJsonc, placeholder, problems, readConfig, setValue } from "./config.mjs";
 import { migrations, plan, run } from "./deploy.mjs";
 import { setSecrets } from "./secrets.mjs";
 import { prepare } from "./setup.mjs";
@@ -61,6 +67,7 @@ function fakes({ accounts = standardAccounts, databases = [] } = {}) {
   writeFileSync(d1, JSON.stringify(databases));
   const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_D1: d1, FAKE_ACCOUNTS: JSON.stringify(accounts) };
   delete env.CLOUDFLARE_ACCOUNT_ID;
+  delete env.HALLWAY_DEPLOY_CONFIG;
   const calls = () =>
     readFileSync(log, "utf8")
       .split("\n")
@@ -72,28 +79,59 @@ function fakes({ accounts = standardAccounts, databases = [] } = {}) {
 const cli = (script, args, env, input) =>
   spawnSync(process.execPath, [join(scripts, script), ...args], { env, encoding: "utf8", input });
 
-const filledConfig = async () => {
-  const { text } = await readConfig();
-  return setValue(setValue(text, "account_id", voidAccount), "database_id", dbId);
+/** The committed config as it was before setup: both ids the placeholder. */
+const unsetText = async () => {
+  const { text } = await readConfig(committedConfigPath);
+  return setValue(setValue(text, "account_id", placeholder), "database_id", placeholder);
 };
 
+/** Writes `text` to a temp file and returns its path, for HALLWAY_DEPLOY_CONFIG. */
+const fixture = (text) => {
+  const path = join(mkdtempSync(join(bin, "config-")), "wrangler.jsonc");
+  writeFileSync(path, text);
+  return path;
+};
+
+const filledConfig = async () => setValue(setValue(await unsetText(), "account_id", voidAccount), "database_id", dbId);
+
 describe("the production config", () => {
-  test("never enables dev sign-in, and is otherwise ready but for the ids setup writes", async () => {
-    const { config } = await readConfig();
+  test("the committed config never enables dev sign-in, names the Void Projects account, and is ready to deploy", async () => {
+    assert.equal(configPath, committedConfigPath, "the tests read the committed config unless they hand a script a fixture");
+    const { config } = await readConfig(committedConfigPath);
     const production = config.env.production;
     assert.equal(production.name, "hallway");
     assert.ok(!("DEV_SIGN_IN" in (production.vars ?? {})), "DEV_SIGN_IN must never be a production var");
     assert.ok(!("DEV_SIGN_IN" in (config.vars ?? {})), "DEV_SIGN_IN must never be a top-level var either");
+    assert.ok(!("LINKEDIN_FAKE_URL" in (production.vars ?? {})), "LINKEDIN_FAKE_URL is for local runs only");
+    for (const name of ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"]) {
+      assert.ok(!(name in (production.vars ?? {})), `${name} is a secret, never a var`);
+    }
     assert.equal(production.vars.LINKEDIN_POSTING, "0");
     assert.equal(production.vars.SHOW_SESSION_DESCRIPTIONS, "1");
     assert.equal(production.vars.SESSION_URL_TEMPLATE, config.vars.SESSION_URL_TEMPLATE);
     assert.deepEqual(production.routes, [{ pattern: "hallway.voidprojects.ai", custom_domain: true }]);
     assert.equal(production.observability.enabled, false);
     assert.equal(production.workers_dev, false);
-    assert.deepEqual(problems(config), [
+    assert.equal(production.account_id, voidProjectsAccountId, "production lives on the Void Projects account (ADR 0030)");
+    assert.notEqual(production.account_id.toLowerCase(), personalAccountId, "never the owner's personal account");
+    assert.deepEqual(chooseAccount({ flag: voidProjectsAccountId, env: {}, configured: production.account_id }), { accountId: voidProjectsAccountId });
+    const db = production.d1_databases.find((d) => d.binding === "DB");
+    assert.equal(db.database_name, "hallway");
+    assert.match(db.database_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    assert.equal(parseJsonc(readFileSync(committedConfigPath, "utf8")).d1_databases[0].database_id, undefined, "the local binding gets no id");
+    assert.deepEqual(problems(config), []);
+  });
+
+  test("a config setup has not written lists both ids as its only problems", async () => {
+    assert.deepEqual(problems(parseJsonc(await unsetText())), [
       "account_id is not set (run `npm run deploy:setup`)",
       "the D1 database_id is not set (run `npm run deploy:setup`)",
     ]);
+  });
+
+  test("a script given a fixture config only checks it, never acts on it", () => {
+    assert.doesNotThrow(() => onlyCommittedConfig(committedConfigPath));
+    assert.throws(() => onlyCommittedConfig(join(bin, "wrangler.jsonc")), /only checked, never acted on/);
   });
 
   test("a config with DEV_SIGN_IN, a secret as a var or observability on is refused", async () => {
@@ -110,7 +148,7 @@ describe("the production config", () => {
   });
 
   test("a write changes one value inside env.production and keeps every comment", async () => {
-    const { text } = await readConfig();
+    const text = await unsetText();
     const next = await filledConfig();
     assert.equal(next.split("\n").length, text.split("\n").length);
     assert.ok(!next.includes(placeholder));
@@ -180,7 +218,7 @@ describe("npm run deploy:setup", () => {
   });
 
   test("creates the database when missing and writes both ids; a second run creates nothing and changes nothing", async () => {
-    const { text } = await readConfig();
+    const text = await unsetText();
     const { env, calls } = fakes();
     const wrangler = wranglerRunner({ accountId: voidAccount, env });
     const once = prepare({ wrangler, text, accountId: voidAccount, dryRun: false });
@@ -196,11 +234,20 @@ describe("npm run deploy:setup", () => {
 });
 
 describe("npm run deploy", () => {
-  test("refuses while setup has not written the ids, and runs nothing", () => {
+  test("refuses while setup has not written the ids, and runs nothing", async () => {
     const { env, calls } = fakes();
-    const result = cli("deploy.mjs", ["--account-id", voidAccount], env);
+    const result = cli("deploy.mjs", ["--account-id", voidAccount], { ...env, HALLWAY_DEPLOY_CONFIG: fixture(await unsetText()) });
     assert.equal(result.status, 2);
     assert.match(result.stderr, /account_id is not set/);
+    assert.match(result.stderr, /database_id is not set/);
+    assert.deepEqual(calls(), []);
+  });
+
+  test("refuses a fixture config even when it is complete, and runs nothing", async () => {
+    const { env, calls } = fakes();
+    const result = cli("deploy.mjs", ["--account-id", voidAccount], { ...env, HALLWAY_DEPLOY_CONFIG: fixture(await filledConfig()) });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /only checked, never acted on/);
     assert.deepEqual(calls(), []);
   });
 
@@ -287,9 +334,9 @@ describe("npm run deploy:secrets", () => {
     );
   });
 
-  test("refuses while setup has not named the account, before asking for anything", () => {
+  test("refuses while setup has not named the account, before asking for anything", async () => {
     const { env, calls } = fakes();
-    const result = cli("secrets.mjs", [], env, "never-read\n");
+    const result = cli("secrets.mjs", [], { ...env, HALLWAY_DEPLOY_CONFIG: fixture(await unsetText()) }, "never-read\n");
     assert.equal(result.status, 2);
     assert.match(result.stderr, /deploy:setup/);
     assert.deepEqual(calls(), []);
