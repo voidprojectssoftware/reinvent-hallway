@@ -48,6 +48,20 @@ the step as a script. The cost: a deploy must run `npm run tiles` first, or
 the map has no streets. If the owner would rather have them committed (3.4
 MiB, refreshed by a PR), that is deleting one `.gitignore` line.
 
+**Note, 2026-11-13 (issue #116).** The owner: "The walking distance for
+the map isn't useful. lets cut that. Just show the map with the different
+buildings please." So walking times are gone: the OSRM step in `measure.mjs`,
+`walks-2026-11-13.json`, the `Walk` in the domain and the Venues resource,
+the path and `day-path.ts` (now `day-venues.ts`, which only says which venues
+hold the day's sessions). The venues are the six AWS's FAQ lists for 2026,
+Mandalay Bay dropped. The map shows all six every day, fitted to all six, and
+the Las Vegas Monorail (free with a badge, per the FAQ), measured by one more
+recorded Overpass query (`monorail-<date>.json`) and derived into
+`venue-data.ts` the same way. Shuttle routes are not drawn: AWS publishes
+them only in its app. The tile box and `npm run tiles` are unchanged, so the
+deploy steps are too. The decisions above about measuring, deriving, Leaflet
+and self-hosted tiles stand; the parts about walks no longer apply.
+
 **Rejected.** openrouteservice for walks (Halloween's ADR 0008): it needs an
 API key and an account. Straight-line estimates: the brief asks for a real
 router, and the Strip's footbridges make straight lines wrong by minutes.

@@ -103,7 +103,8 @@ export function CampusMap({ venues, day, selected, onSelect }: CampusMapProps) {
 
     const busy = new Map(day.venues.map((at) => [at.venueId, at]));
     for (const v of venues.venues) {
-      const on = busy.has(v.venueId);
+      // The tapped venue takes the tint even when nothing of the day is there.
+      const on = busy.has(v.venueId) || v.venueId === selected;
       L.polygon(v.outline as L.LatLngTuple[], {
         color: on ? tint : quiet,
         weight: on ? 2 : 1.5,
