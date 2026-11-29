@@ -45,8 +45,9 @@ for the share card's CPU (ADR 0012).
 - First deploy: `docs/process/deploy.md`. The owner creates the OAuth apps,
   confirms the zone, and fills in the privacy contact.
 - The share card's fallback fonts (20 MB, ADR 0012) and the map tiles
-  (ADR 0029) ship as static assets: 729 files, 5,590 KiB upload (1,686 KiB
-  gzipped) in the dry run of 2026-11-29.
+  (ADR 0029) ship as static assets. The dry run of 2026-11-29, without the
+  tiles, read 729 asset files and a 5,597 KiB Worker upload (1,688 KiB
+  gzipped); the tiles add about 100 files and 3.4 MiB of assets.
 - Rejected: Pages (the API, MCP and share cards need a Worker, ADR 0002);
   a `deploy.yml` on push (the owner has not asked for one); keeping the
   workers.dev address alongside the custom domain (OAuth redirect URIs name
