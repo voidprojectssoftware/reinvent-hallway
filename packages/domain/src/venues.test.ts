@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { venueOf, venues, walks } from "./venues";
+import { monorail, venueOf, venues } from "./venues";
 
 describe("venueOf", () => {
   it.each([
@@ -12,8 +12,6 @@ describe("venueOf", () => {
     ["Caesars Palace", "caesars-palace"],
     ["MGM Grand", "mgm-grand"],
     ["MGM Grand Conference Center", "mgm-grand"],
-    ["Mandalay Bay", "mandalay-bay"],
-    ["Mandalay Bay Convention Center | South", "mandalay-bay"],
     ["Wynn", "wynn"],
     ["Wynn Las Vegas", "wynn"],
     ["Encore", "encore"],
@@ -24,6 +22,9 @@ describe("venueOf", () => {
 
   it.each([
     ["Las Vegas Festival Grounds"],
+    // A 2025 venue, not a 2026 one (AWS's FAQ lists six; issue #116).
+    ["Mandalay Bay"],
+    ["Mandalay Bay Convention Center | South"],
     ["Caesars"],
     ["Wynnsboro"],
     ["Online"],
@@ -50,13 +51,16 @@ describe("the measured venues", () => {
     }
   });
 
-  it("has a walk each way between every two venues, rounded up to the minute", () => {
-    for (const a of venues)
-      for (const b of venues) {
-        if (a === b) continue;
-        const walk = walks.find((w) => w.from === a.venueId && w.to === b.venueId);
-        expect(walk, `${a.venueId} to ${b.venueId}`).toBeDefined();
-        expect(walk!.minutes).toBe(Math.ceil(walk!.seconds / 60));
-      }
+  it("is the six 2026 venues AWS's FAQ lists", () => {
+    expect(venues.map((v) => v.venueId).sort()).toEqual(["caesars-forum", "caesars-palace", "encore", "mgm-grand", "venetian", "wynn"]);
+  });
+});
+
+describe("the monorail", () => {
+  it("runs from MGM Grand in the south to the Sahara in the north", () => {
+    expect(monorail.stations).toHaveLength(7);
+    expect(monorail.stations[0]!.name).toBe("MGM Grand");
+    expect(monorail.stations.at(-1)!.name).toMatch(/^Sahara/);
+    for (const line of monorail.track) expect(line.length).toBeGreaterThan(1);
   });
 });

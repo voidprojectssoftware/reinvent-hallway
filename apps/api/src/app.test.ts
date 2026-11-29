@@ -71,12 +71,13 @@ describe("MCP get_event", () => {
   });
 });
 
-describe("GET /api/events/{eventId}/venues and MCP get_venues (#93)", () => {
-  it("gives the venues and walks to anyone, the same over both interfaces", async () => {
+describe("GET /api/events/{eventId}/venues and MCP get_venues (#93, #116)", () => {
+  it("gives the venues and the monorail to anyone, the same over both interfaces", async () => {
     const response = await call(`${origin}/api/events/reinvent2026/venues`);
     expect(response.status).toBe(200);
-    const rest = (await response.json()) as { venues: { venueId: string }[]; walks: unknown[]; attribution: string };
-    expect(rest.venues.map((v) => v.venueId)).toEqual(expect.arrayContaining(["venetian", "caesars-forum", "mgm-grand", "mandalay-bay", "wynn"]));
+    const rest = (await response.json()) as { venues: { venueId: string }[]; monorail: { stations: unknown[] }; attribution: string };
+    expect(rest.venues.map((v) => v.venueId).sort()).toEqual(["caesars-forum", "caesars-palace", "encore", "mgm-grand", "venetian", "wynn"]);
+    expect(rest.monorail.stations).toHaveLength(7);
     expect(rest.attribution).toContain("OpenStreetMap");
     const client = await mcpClient();
     const result = await client.callTool({ name: "get_venues", arguments: { eventId: "reinvent2026" } });

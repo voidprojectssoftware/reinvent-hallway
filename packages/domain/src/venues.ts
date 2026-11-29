@@ -1,7 +1,7 @@
-// Where a session is (issue #93): AWS's `venue` text to one of the venues
-// Hallway can map, and the measured walk between two of them. The venues and
-// their names are in venue-list.ts; what was measured is in venue-data.ts
-// (docs/discovery/venues.md says how).
+// Where a session is (issues #93, #116): AWS's `venue` text to one of the
+// venues Hallway can map, and what else the campus map draws (the Las Vegas
+// Monorail). The venues and their names are in venue-list.ts; what was
+// measured is in venue-data.ts (docs/discovery/venues.md says how).
 import { venueData } from "./venue-data";
 import { venueList, type VenueId } from "./venue-list";
 
@@ -16,14 +16,12 @@ export interface Venue {
   outline: readonly (readonly [number, number])[];
 }
 
-/** A walk from one venue's center to another's, as the router measured it. */
-export interface Walk {
-  from: VenueId;
-  to: VenueId;
-  meters: number;
-  seconds: number;
-  /** Whole minutes, rounded up: a walk of 12 min 10 s does not fit in 12. */
-  minutes: number;
+/** The Las Vegas Monorail as OpenStreetMap draws it: free with a re:Invent badge (AWS's FAQ). */
+export interface Monorail {
+  /** The running track, one line per OSM way. */
+  track: readonly (readonly (readonly [number, number])[])[];
+  /** South to north, named as OpenStreetMap names them. */
+  stations: readonly { name: string; osm: { type: "way" | "node" | "relation"; id: number }; center: readonly [number, number] }[];
 }
 
 /** "Venetian | Level 2" -> "venetian"; "The MGM Grand, Room 118" -> "mgm grand". */
@@ -56,13 +54,7 @@ export const venues: readonly Venue[] = venueList.map((venue) => {
   return { venueId: venue.venueId, name: venue.name, osm: venue.osm, center: measured.center, outline: measured.outline };
 });
 
-export const walks: readonly Walk[] = venueData.walks.map((walk) => ({
-  from: walk.from,
-  to: walk.to,
-  meters: walk.meters,
-  seconds: walk.seconds,
-  minutes: Math.ceil(walk.seconds / 60),
-}));
+export const monorail: Monorail = venueData.monorail;
 
-/** When the venues were measured, and when the walks were. */
-export const venuesMeasuredOn = { venues: venueData.measuredOn, walks: venueData.walksMeasuredOn };
+/** When the venues were measured, and when the monorail was. */
+export const venuesMeasuredOn = venueData.measuredOn;

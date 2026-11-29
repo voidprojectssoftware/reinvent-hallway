@@ -1,16 +1,17 @@
-# re:Invent venues: buildings, outlines and walking times
+# re:Invent venues: buildings and the monorail
 
-Measured 2026-11-13 for issue #93 (the campus map). Measure, commit, then
-derive: every coordinate, outline and walking time below comes from a query
-whose answer is committed beside this file, and the code's copy
-(`packages/domain/src/venue-data.ts`) is written from those answers by a
-script, never by hand. `scripts/venues/derive.test.mjs` fails when the two
-differ.
+Measured 2026-11-13 for issue #93 (the campus map) and reworked the same day
+for issue #116 (all six 2026 venues, the monorail, no walking times). Measure,
+commit, then derive: every coordinate and outline below comes from an
+OpenStreetMap query whose answer is committed beside this file, and the
+code's copy (`packages/domain/src/venue-data.ts`) is written from those
+answers by a script, never by hand. `scripts/venues/derive.test.mjs` fails
+when the two differ.
 
 | Step | Command | Writes |
 | --- | --- | --- |
-| Measure | `node scripts/venues/measure.mjs` | `docs/discovery/venues/osm-<date>.json`, `docs/discovery/venues/walks-<date>.json` |
-| Derive | `node scripts/venues/derive.mjs` | `packages/domain/src/venue-data.ts` (the newest measurement of each kind) |
+| Measure | `node scripts/venues/measure.mjs [buildings\|monorail]` | `docs/discovery/venues/osm-<date>.json`, `docs/discovery/venues/monorail-<date>.json` |
+| Derive | `node scripts/venues/derive.mjs` | `packages/domain/src/venue-data.ts` (the newest answer of each kind) |
 | Base map | `npm run tiles` | `apps/web/public/tiles/` (git-ignored, ADR 0029) |
 
 Map data © OpenStreetMap contributors, under the
@@ -19,37 +20,36 @@ is in the map's attribution control and in the Venues resource.
 
 ## Which venues
 
-The venue list is derived from the `venue` values in synced sessions, as the
-issue asks, plus the venue names the issue's own research found for 2026.
-The synced sessions here are the two AWS-shaped fixtures the demo data and
-the tests use (`apps/api/src/schedule-fixtures/aws-reinvent2026-schedule.json`,
-`e2e/fixtures/aws-reinvent2026-schedule-b.json`). Their venue values:
+The six AWS names for 2026, and no others. AWS's FAQ
+(https://aws.amazon.com/events/reinvent/faqs/, read 2026-11-13 for #116):
+"across multiple venues including Caesars Forum, Caesars Palace, Encore, MGM
+Grand, The Venetian, and Wynn". **Mandalay Bay is not a 2026 venue**: it was
+a 2025 one, and the map from #93 had it because the test fixtures did. It is
+gone from `venue-list.ts`, so a session AWS still writes as "Mandalay Bay" is
+listed under "Not on the map", as is anything else outside the six (re:Play
+at the Las Vegas Festival Grounds, for one).
+
+The fixtures the demo data and the tests use
+(`apps/api/src/schedule-fixtures/aws-reinvent2026-schedule.json`,
+`e2e/fixtures/aws-reinvent2026-schedule-b.json`) now use 2026 venues only.
+Their venue values:
 
 | AWS `venue` | Distinct sessions | Maps to |
 | --- | --- | --- |
 | `Venetian` | 8 (rooms such as "Venetian Ballroom", "Expo Hall, Level 2", "Level 4, Lando 4201", "Level 5, Palazzo B") | `venetian` |
 | `MGM Grand` | 3 | `mgm-grand` |
 | `Caesars Forum` | 3 | `caesars-forum` |
-| `Mandalay Bay` | 2 | `mandalay-bay` |
+| `Caesars Palace` | 1 (DAT302, was Mandalay Bay) | `caesars-palace` |
+| `Encore` | 1 (OPS303, was Mandalay Bay) | `encore` |
 | `Wynn` | 1 | `wynn` |
 | `Las Vegas Festival Grounds` | 1 (re:Play) | none: listed under "Not on the map" |
 
-`Caesars Palace` and `Encore` appear in no fixture; they are in the table
-because the issue's research lists them as 2026 venues, and AWS has used both
-names before. A name not in the table is shown as "Not on the map", never
-guessed at.
-
-**Las Vegas Festival Grounds is left off on purpose.** It is in OpenStreetMap
-(way/117684178, `leisure=festival_grounds`), so it could be mapped. It holds
-one evening event, re:Play, which AWS serves by shuttle; a walking time from
-a session venue to it would be a number nobody uses. Leaving it off also
-keeps one real "Not on the map" case in the demo data, which the screen
-needs to show. Adding it is one entry in `venue-list.ts` and a rerun of the
-two scripts. A question for the owner, not a finding.
+The fixture rooms at Caesars Palace and Encore ("Room 210", "Room 302") are
+made up for the tests; nothing about real room names was copied from AWS.
 
 **Rooms are not mapped.** OpenStreetMap's indoor data around the Venetian and
-Caesars Forum is doors and a few generic areas, with no named rooms (the
-issue's research, 2026-11-13), and the official floor plans are AWS's app and
+Caesars Forum is doors and a few generic areas, with no named rooms (#93's
+research, 2026-11-13), and the official floor plans are AWS's app and
 copyrighted venue PDFs. A session's `room` stays text.
 
 ## How a venue string becomes a venue
@@ -67,12 +67,11 @@ against each venue's aliases, longest first.
 | `wynn` | wynn, wynn las vegas |
 | `encore` | encore, encore las vegas, encore at wynn |
 | `mgm-grand` | mgm grand, mgm |
-| `mandalay-bay` | mandalay bay, mandalay |
 
 So "Venetian | Level 2", "The Venetian" and "VENETIAN EXPO" are `venetian`;
-"MGM Grand Conference Center" is `mgm-grand`; "Caesars" alone and
-"Wynnsboro" are nothing. "Palazzo" is not an alias: the Palazzo is its own
-tower, and the fixtures only use it as a room name inside the Venetian
+"MGM Grand Conference Center" is `mgm-grand`; "Caesars" alone, "Wynnsboro"
+and "Mandalay Bay" are nothing. "Palazzo" is not an alias: the Palazzo is its
+own tower, and the fixtures only use it as a room name inside the Venetian
 ("Level 5, Palazzo B").
 
 ## The buildings (OpenStreetMap, 2026-11-13)
@@ -82,7 +81,11 @@ Found first with a name search over the Strip (Overpass,
 which returned about 70 named objects. For each venue the building that holds
 the sessions was chosen: the conference centre where OSM has one
 (`amenity=conference_centre` on a building), else the hotel's own building.
-Then measured by id with the query committed in `venues/osm-2026-11-13.json`:
+Then measured by id with the query committed in `venues/osm-2026-11-13.json`
+(from https://overpass-api.de, OSM data as of 2026-11-13T22:03:06Z). That
+answer was taken for #93 and still holds Mandalay Bay's convention center
+(way/116660354); `derive.mjs` reads only the venues in `venue-list.ts`, so it
+is in the record and not on the map. #116 did not query the buildings again.
 
 ```
 [out:json][timeout:60];
@@ -100,7 +103,8 @@ out tags center geom;
 
 The center is the middle of the bounding box Overpass returns for the way
 (what its `out center` gives for a way). Overpass leaves `center` out beside
-`geom`, so both scripts take it from `bounds`.
+`geom`, so the script takes it from `bounds`. The map puts each venue's
+marker and name there.
 
 | Venue id | Name | OSM element | OSM tags | Center (lat, lon) | Outline points |
 | --- | --- | --- | --- | --- | --- |
@@ -110,64 +114,76 @@ The center is the middle of the bounding box Overpass returns for the way
 | `wynn` | Wynn | [way/205501268](https://www.openstreetmap.org/way/205501268) | name="Wynn Las Vegas", building=commercial, tourism=hotel | 36.126651, -115.165631 | 56 |
 | `encore` | Encore | [way/27910891](https://www.openstreetmap.org/way/27910891) | name="Encore Las Vegas", building=commercial, tourism=hotel | 36.129456, -115.164726 | 31 |
 | `mgm-grand` | MGM Grand Conference Center | [way/27897924](https://www.openstreetmap.org/way/27897924) | name="MGM Grand Conference Center", building=yes, amenity=conference_centre | 36.104554, -115.164814 | 64 |
-| `mandalay-bay` | Mandalay Bay Convention Center | [way/116660354](https://www.openstreetmap.org/way/116660354) | name="Mandalay Bay Convention Center", building=yes, amenity=conference_centre | 36.088948, -115.176376 | 68 |
 
-The Venetian Expo's center (36.1219, -115.1662) and the MGM Grand and
-Mandalay Bay conference centers' match the issue's own Overpass reading.
+## The Las Vegas Monorail (OpenStreetMap, 2026-11-13)
 
-## Walking times (OSRM foot profile, 2026-11-13)
-
-**Source:** the OSRM foot profile FOSSGIS e.V. runs for OpenStreetMap at
-`https://routing.openstreetmap.de/routed-foot/`, which needs no account and
-no key. The Halloween site's router, openrouteservice, needs an API key, so it
-was not used (the brief rules out creating accounts or using keys). One
-request per ordered pair of centers, 42 in all, one a second, each URL and
-answer committed in `venues/walks-2026-11-13.json`, for example:
+AWS's FAQ: "Badge holders can also take the Las Vegas Monorail for free".
+The map draws the line and its stations, with the legend "Monorail: free with
+your re:Invent badge". One query, committed with its answer in
+`venues/monorail-2026-11-13.json` (from https://overpass-api.de, OSM data as
+of 2026-11-13T22:40:39Z):
 
 ```
-https://routing.openstreetmap.de/routed-foot/route/v1/driving/-115.16623,36.12189765;-115.1661886,36.11893695?overview=false
+[out:json][timeout:60];
+(
+  relation["route"="monorail"](36.09,-115.18,36.15,-115.14);
+  way["railway"="monorail"](36.09,-115.18,36.15,-115.14);
+  nwr["railway"="station"]["station"="monorail"](36.09,-115.18,36.15,-115.14);
+);
+out tags geom;
 ```
 
-(`driving` is OSRM's fixed path segment; the profile is the server's, foot.)
-OSRM's foot profile walks at about 5 km/h on OpenStreetMap footways,
-crossings and footbridges. Minutes below are rounded up, as the app shows
-them; the data keeps seconds and meters.
+It returned 40 elements: the two direction route relations
+([relation/5936155](https://www.openstreetmap.org/relation/5936155) north,
+[relation/5936157](https://www.openstreetmap.org/relation/5936157) south,
+`colour=#133D8C`, operator Las Vegas Monorail Company), 30 track ways and 7
+stations. `derive.mjs` keeps:
 
-| From, to | `venetian` | `caesars-forum` | `caesars-palace` | `wynn` | `encore` | `mgm-grand` | `mandalay-bay` |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `venetian` |  | 12 min, 0.9 km | 34 min, 2.5 km | 22 min, 1.6 km | 24 min, 1.7 km | 32 min, 2.4 km | 71 min, 5.3 km |
-| `caesars-forum` | 12 min, 0.9 km |  | 22 min, 1.6 km | 24 min, 1.7 km | 26 min, 1.9 km | 27 min, 2.0 km | 61 min, 4.5 km |
-| `caesars-palace` | 34 min, 2.5 km | 22 min, 1.6 km |  | 34 min, 2.5 km | 36 min, 2.7 km | 41 min, 3.0 km | 59 min, 4.4 km |
-| `wynn` | 22 min, 1.6 km | 24 min, 1.7 km | 34 min, 2.5 km |  | 9 min, 0.6 km | 44 min, 3.3 km | 75 min, 5.6 km |
-| `encore` | 24 min, 1.7 km | 26 min, 1.9 km | 36 min, 2.7 km | 9 min, 0.6 km |  | 46 min, 3.4 km | 77 min, 5.7 km |
-| `mgm-grand` | 32 min, 2.4 km | 27 min, 2.0 km | 41 min, 3.0 km | 44 min, 3.3 km | 46 min, 3.4 km |  | 39 min, 2.9 km |
-| `mandalay-bay` | 71 min, 5.3 km | 61 min, 4.5 km | 59 min, 4.4 km | 75 min, 5.6 km | 77 min, 5.7 km | 39 min, 2.9 km |  |
+- **The track**: the 19 ways tagged `railway=monorail` and
+  `name="Las Vegas Monorail"` with no `service` tag (way ids 34008722,
+  43875943, 134683366, 395310512, 395310671, 713423990, 915600062 to
+  915600065, 915600080, 1421907599 to 1421907602, 1428906153, 1428906154,
+  1428906161, 1428906162; 443 points). Left out: the yard ways
+  (`service=yard`) and the crossovers (`service=crossover`), which no rider
+  uses.
+- **The stations**, each `railway=station` + `station=monorail`, under its
+  OSM name, at the middle of its bounding box, south to north:
 
-What the numbers are and are not:
+| Station (OSM name) | OSM element | Center (lat, lon) |
+| --- | --- | --- |
+| MGM Grand | [way/1557762828](https://www.openstreetmap.org/way/1557762828) | 36.102638, -115.16778 |
+| Horseshoe/Paris Las Vegas | [way/1243659189](https://www.openstreetmap.org/way/1243659189) | 36.112221, -115.167479 |
+| Caesar's Palace/Flamingo | [way/395437079](https://www.openstreetmap.org/way/395437079) | 36.116031, -115.168571 |
+| Harrah's & The LINQ | [way/395437078](https://www.openstreetmap.org/way/395437078) | 36.118805, -115.168519 |
+| Convention Center | [relation/19589022](https://www.openstreetmap.org/relation/19589022) | 36.129377, -115.154336 |
+| Westgate | [way/134689730](https://www.openstreetmap.org/way/134689730) | 36.137134, -115.152967 |
+| Sahara Las Vegas Monorail Station | [way/134684475](https://www.openstreetmap.org/way/134684475) | 36.142351, -115.154608 |
 
-- **Center to center.** OSRM snaps each center to the nearest footway (8 to
-  98 m away; the snap distances are in the committed answers). The walk
-  inside a venue to the room is not counted, and in the Venetian Expo or
-  Mandalay Bay that can be ten minutes on its own. The app says so under the
-  map, and treats a walk equal to the gap as not tight, so its warning is a
-  floor.
-- **Caesars Palace runs long.** Its center snaps into the Caesars Palace
-  Self Parking footways, so its routes start with a detour through the
-  garage: Venetian to Caesars Palace is 2.5 km where the straight line is
-  about 1.1 km. No fixture session is there; if 2026 sessions are, picking a
-  better routing point (an entrance node from OSM) is the fix.
-- **Not the shuttles.** AWS's own page
-  (https://aws.amazon.com/resources/analyst-summit, read by the issue's
-  research on 2026-11-13) says campus shuttles connect most venues, but not
-  Wynn and the Venetian (a bridge, on foot) and not Caesars Forum and the
-  Venetian (a temporary walkway, open during Expo hours only). The app does
-  not time shuttles; its footnote says they run. A Mandalay Bay to Wynn hop
-  is a shuttle ride, not a 75-minute walk.
+The station names are OpenStreetMap's, as tagged ("Caesar's Palace/Flamingo"
+with its apostrophe). The map shows them from zoom 16. The line's color on
+the map is the route's own `colour` in light mode and a lighter blue in dark
+mode (`--map-monorail`).
+
+## What is not on the map, and why
+
+- **Walking times.** #93 drew the path between a day's venues with walking
+  times from the OSRM foot router. The owner, 2026-11-13: "The walking
+  distance for the map isn't useful. lets cut that." #116 removed the walks,
+  their measurements (`walks-2026-11-13.json`, 42 routes), the router step in
+  `measure.mjs` and every label that showed them. The file is in git history
+  (#115) if they are ever wanted back.
+- **Shuttle routes.** The FAQ says "Shuttles travel between properties and
+  run continuously during conference hours" and "Transportation details will
+  be provided in the fall." The stops and maps are in AWS's app only, which
+  Hallway does not copy from. The map says so in one line under it and links
+  the FAQ.
 
 ## What changes when
 
-- A new venue string in real synced data that should map: add an alias (or a
-  venue) in `packages/domain/src/venue-list.ts` with a test case in
-  `venues.test.ts`; a new venue needs `measure.mjs` and `derive.mjs` rerun.
-- OpenStreetMap or the router changes: rerun both scripts; the new dated
-  files sit beside the old ones and `derive.mjs` takes the newest.
+- A new venue string in real synced data that should map: add an alias in
+  `packages/domain/src/venue-list.ts` with a test case in `venues.test.ts`.
+  A new venue (AWS adds a building) needs its OSM id in `venue-list.ts`,
+  `node scripts/venues/measure.mjs buildings` and `derive.mjs`.
+- OpenStreetMap changes: rerun `measure.mjs` (one step or both) and
+  `derive.mjs`; the new dated files sit beside the old ones and `derive.mjs`
+  takes the newest.

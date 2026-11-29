@@ -52,4 +52,4 @@ export {
   type RequestDecision,
   type RequestOutcome,
 } from "./connections";
-export { venueOf, venues, walks, venuesMeasuredOn, type Venue, type VenueId, type Walk } from "./venues";
+export { monorail, venueOf, venues, venuesMeasuredOn, type Monorail, type Venue, type VenueId } from "./venues";

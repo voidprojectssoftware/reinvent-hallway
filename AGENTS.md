@@ -154,7 +154,7 @@ picture. Nothing reaches LinkedIn (ADR 0026).
 `npm run tiles` cuts the campus map's street tiles to the Strip from a pinned
 Protomaps build into `apps/web/public/tiles/` (git-ignored, about 3.4 MiB,
 ADR 0029); run it once per checkout, and before any deploy. Without it the Map
-view draws the venues and the path on a plain background.
+view draws the venues and the monorail on a plain background.
 
 **Production** (ADR 0030, `docs/process/deploy.md`): `env.production` in
 `apps/api/wrangler.jsonc` never has `DEV_SIGN_IN`

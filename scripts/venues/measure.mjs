@@ -1,85 +1,77 @@
-// `node scripts/venues/measure.mjs`: measures the venues in
-// packages/domain/src/venue-list.ts and commits the raw answers (issue #93).
-// Run by hand when a venue is added or the data should be refreshed; then run
-// `node scripts/venues/derive.mjs`. Nothing at build or run time reaches the
-// network.
+// `node scripts/venues/measure.mjs [buildings|monorail]`: measures the campus
+// map's data from OpenStreetMap and commits the raw answers (issues #93,
+// #116). Run by hand when a venue is added or the data should be refreshed;
+// then run `node scripts/venues/derive.mjs`. Nothing at build or run time
+// reaches the network. With no argument it measures both.
 //
-// 1. OpenStreetMap, through the public Overpass API: each venue's building
-//    by its OSM id, with its tags, outline and bounding box.
-//    Written to docs/discovery/venues/osm-<date>.json with the query.
-//    Data © OpenStreetMap contributors, ODbL.
-// 2. Walking routes between every ordered pair of centers, from the OSRM
-//    foot profile FOSSGIS runs for OpenStreetMap at routing.openstreetmap.de.
-//    No account and no key. One request a second, 42 requests in all.
-//    Written to docs/discovery/venues/walks-<date>.json with each request URL.
+// 1. buildings: each venue in packages/domain/src/venue-list.ts by its OSM
+//    id, with its tags, outline and bounding box. Written to
+//    docs/discovery/venues/osm-<date>.json with the query.
+// 2. monorail: the Las Vegas Monorail's route, track and stations over the
+//    Strip. Written to docs/discovery/venues/monorail-<date>.json with the
+//    query.
 //
-// Every request names this project in its User-Agent, as both services ask.
+// Both go to the public Overpass API, one query each, and back off when it
+// is busy. Data © OpenStreetMap contributors, ODbL.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { venueList } from "../../packages/domain/src/venue-list.ts";
 
 const out = new URL("../../docs/discovery/venues/", import.meta.url);
 const date = new Date().toISOString().slice(0, 10);
-const userAgent = "reinvent-hallway venue discovery (github.com/voidprojectssoftware)";
+const userAgent = "venue-discovery-script";
+// The main public server first; another public instance when it is busy.
+const servers = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 
-const overpass = "https://overpass-api.de/api/interpreter";
-const query = `[out:json][timeout:60];
+const queries = {
+  buildings: {
+    file: "osm",
+    query: `[out:json][timeout:60];
 (
 ${venueList.map((venue) => `  ${venue.osm.type}(id:${venue.osm.id});`).join("\n")}
 );
-out tags center geom;`;
-
-// The public server answers 502 or 429 when busy and asks for backoff.
-let osmResponse;
-for (let wait = 5000; ; wait *= 2) {
-  osmResponse = await fetch(overpass, {
-    method: "POST",
-    headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ data: query }),
-  });
-  if (osmResponse.ok || ![429, 502, 503, 504].includes(osmResponse.status) || wait > 80000) break;
-  console.log(`Overpass busy (${osmResponse.status}), retrying in ${wait / 1000} s`);
-  await sleep(wait);
-}
-if (!osmResponse.ok) throw new Error(`Overpass: ${osmResponse.status} ${await osmResponse.text()}`);
-const osm = await osmResponse.json();
-
-const centers = new Map();
-for (const venue of venueList) {
-  const element = osm.elements.find((e) => e.type === venue.osm.type && e.id === venue.osm.id);
-  if (!element) throw new Error(`${venue.venueId}: ${venue.osm.type}/${venue.osm.id} not in the Overpass answer`);
-  // The middle of the bounding box Overpass returns: what Overpass's own
-  // `out center` gives for a way, which it leaves out beside `geom`.
-  const { minlat, minlon, maxlat, maxlon } = element.bounds;
-  centers.set(venue.venueId, { lat: (minlat + maxlat) / 2, lon: (minlon + maxlon) / 2 });
-}
-
-mkdirSync(out, { recursive: true });
-writeFileSync(
-  new URL(`osm-${date}.json`, out),
-  `${JSON.stringify({ measuredOn: date, source: overpass, license: "ODbL, © OpenStreetMap contributors", query, answer: osm }, null, 2)}\n`,
+out tags center geom;`,
+  },
+  // The route relation (its members carry their geometry under `out geom`),
+  // the monorail track ways, and the stations, in a box around the Strip.
+  monorail: {
+    file: "monorail",
+    query: `[out:json][timeout:60];
+(
+  relation["route"="monorail"](36.09,-115.18,36.15,-115.14);
+  way["railway"="monorail"](36.09,-115.18,36.15,-115.14);
+  nwr["railway"="station"]["station"="monorail"](36.09,-115.18,36.15,-115.14);
 );
-console.log(`osm-${date}.json: ${osm.elements.length} elements`);
+out tags geom;`,
+  },
+};
 
-const router = "https://routing.openstreetmap.de/routed-foot/route/v1/driving";
-const walks = [];
-for (const from of venueList) {
-  for (const to of venueList) {
-    if (from === to) continue;
-    const a = centers.get(from.venueId);
-    const b = centers.get(to.venueId);
-    const url = `${router}/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`;
-    const response = await fetch(url, { headers: { "user-agent": userAgent } });
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    const answer = await response.json();
-    if (answer.code !== "Ok") throw new Error(`${url}: ${answer.code}`);
-    walks.push({ from: from.venueId, to: to.venueId, url, answer });
-    console.log(`${from.venueId} -> ${to.venueId}: ${Math.round(answer.routes[0].distance)} m, ${Math.round(answer.routes[0].duration / 60)} min`);
-    await sleep(1000);
+async function overpass(query) {
+  for (const server of servers) {
+    for (let wait = 5000; wait <= 40000; wait *= 2) {
+      const response = await fetch(server, {
+        method: "POST",
+        headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ data: query }),
+      });
+      if (response.ok) return { server, answer: await response.json() };
+      if (![429, 502, 503, 504].includes(response.status)) throw new Error(`${server}: ${response.status} ${await response.text()}`);
+      console.log(`${server} busy (${response.status}), retrying in ${wait / 1000} s`);
+      await sleep(wait);
+    }
   }
+  throw new Error("every Overpass server was busy");
 }
-writeFileSync(
-  new URL(`walks-${date}.json`, out),
-  `${JSON.stringify({ measuredOn: date, source: "OSRM foot profile, routing.openstreetmap.de (FOSSGIS e.V.), on OpenStreetMap data", walks }, null, 2)}\n`,
-);
-console.log(`walks-${date}.json: ${walks.length} routes`);
+
+const which = process.argv[2] ? [process.argv[2]] : Object.keys(queries);
+mkdirSync(out, { recursive: true });
+for (const name of which) {
+  const step = queries[name];
+  if (!step) throw new Error(`unknown step ${name}: buildings or monorail`);
+  const { server, answer } = await overpass(step.query);
+  writeFileSync(
+    new URL(`${step.file}-${date}.json`, out),
+    `${JSON.stringify({ measuredOn: date, source: server, license: "ODbL, © OpenStreetMap contributors", query: step.query, answer }, null, 2)}\n`,
+  );
+  console.log(`${step.file}-${date}.json: ${answer.elements.length} elements from ${server}`);
+}
