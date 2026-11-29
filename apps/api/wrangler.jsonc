@@ -71,7 +71,7 @@
   "env": {
     "production": {
       "name": "hallway",
-      "account_id": "set-by-deploy-setup",
+      "account_id": "49282d798162eda42b6ff7c4e2050139",
       // One origin: the OAuth redirect URIs and the cookies name this host,
       // so the workers.dev address and preview URLs stay off.
       "workers_dev": false,
@@ -90,7 +90,7 @@
         {
           "binding": "DB",
           "database_name": "hallway",
-          "database_id": "set-by-deploy-setup",
+          "database_id": "2dab481f-543e-4512-ad33-9bfbd183f1e7",
           "migrations_dir": "../../migrations",
         },
       ],

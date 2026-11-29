@@ -16,7 +16,7 @@
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { chooseAccount, confirmAccount, wranglerRunner } from "./account.mjs";
-import { productionSecrets, readConfig } from "./config.mjs";
+import { onlyCommittedConfig, productionSecrets, readConfig } from "./config.mjs";
 
 /** Reads one line from the terminal without echoing it. */
 export function askHidden(prompt, { input = process.stdin, output = process.stderr } = {}) {
@@ -81,6 +81,7 @@ async function main() {
     console.error(`${chosen.refused}\nRun \`npm run deploy:setup -- --account-id <id>\` first.`);
     process.exit(2);
   }
+  onlyCommittedConfig();
   const wrangler = wranglerRunner({ accountId: chosen.accountId });
   const account = confirmAccount(wrangler, chosen.accountId);
   console.log(`Setting ${names.length} secret(s) on the Worker hallway in ${account.name} (${chosen.accountId}). Nothing you type is shown.`);

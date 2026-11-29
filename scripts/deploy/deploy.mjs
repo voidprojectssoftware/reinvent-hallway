@@ -24,7 +24,7 @@ import { delimiter, join } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
 import { chooseAccount, confirmAccount, root, wranglerRunner } from "./account.mjs";
-import { problems, readConfig } from "./config.mjs";
+import { onlyCommittedConfig, problems, readConfig } from "./config.mjs";
 
 /** The migration files in migrations/, in the order D1 applies them. */
 export const migrations = (dir = join(root, "migrations")) =>
@@ -79,6 +79,7 @@ async function main() {
   const configured = config.env?.production?.account_id;
 
   if (dryRun) {
+    onlyCommittedConfig();
     const named = values["account-id"] ?? process.env.CLOUDFLARE_ACCOUNT_ID;
     if (named) {
       const chosen = chooseAccount({ flag: named, env: process.env, configured });
@@ -104,6 +105,7 @@ async function main() {
     console.error(refused.join("\n"));
     process.exit(2);
   }
+  onlyCommittedConfig();
   const account = confirmAccount(wranglerRunner({ accountId: chosen.accountId }), chosen.accountId);
   console.log(`Deploying Hallway to ${account.name} (${chosen.accountId})${account.email ? ` as ${account.email}` : ""}.`);
   run(plan({ dryRun }), { env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: chosen.accountId } });

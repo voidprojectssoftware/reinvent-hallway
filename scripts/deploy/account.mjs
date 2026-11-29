@@ -12,6 +12,9 @@ import { fileURLToPath } from "node:url";
 /** The only account name a deploy script will act on. */
 export const accountName = "Void Projects";
 
+/** The Void Projects account, where production lives (ADR 0030); apps/api/wrangler.jsonc names it. */
+export const voidProjectsAccountId = "49282d798162eda42b6ff7c4e2050139";
+
 /** The owner's personal account, written down only to refuse it. */
 export const personalAccountId = "321d00aeb1065d6ad440084d651c316f";
 
