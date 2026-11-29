@@ -4,8 +4,13 @@ See where the people you know will be at AWS re:Invent 2026, and let your agent
 plan around them. Attendees' agents push their AWS favorites and reservations in
 over MCP; the web app shows schedules, who is going to what, and share links.
 
-Repository: `voidprojectssoftware/reinvent-hallway`, private. Not deployed:
-**adding a deploy workflow or running `wrangler deploy` needs the owner.**
+Repository: `voidprojectssoftware/reinvent-hallway`, private. Production is
+`https://hallway.voidprojects.ai`, one Worker on the Void Projects Cloudflare
+account (ADR 0030), deployed from a checkout by `docs/process/deploy.md`.
+**Only the owner or the orchestrator deploys. Builders never run
+`npm run deploy` without `--dry-run`, `deploy:setup`, `deploy:secrets`,
+`wrangler deploy` or `wrangler login`, and never create anything in a real
+Cloudflare account; adding a deploy workflow needs the owner.**
 
 ## Read first
 
@@ -150,6 +155,16 @@ picture. Nothing reaches LinkedIn (ADR 0026).
 Protomaps build into `apps/web/public/tiles/` (git-ignored, about 3.4 MiB,
 ADR 0029); run it once per checkout, and before any deploy. Without it the Map
 view draws the venues and the monorail on a plain background.
+
+**Production** (ADR 0030, `docs/process/deploy.md`): `env.production` in
+`apps/api/wrangler.jsonc` never has `DEV_SIGN_IN`
+(`scripts/deploy/deploy.test.mjs`). Builders check deploy changes with
+`npm run deploy -- --dry-run` (reaches no account) and the tests in
+`scripts/deploy/`, which run against a fake wrangler on PATH.
+`npm run smoke -- <url>` checks a running Hallway the way production should
+answer; against `npm run dev` its dev sign-in check fails, as it should. The
+public `/privacy` page makes claims about what is stored and shown: a change
+to either updates it in the same PR.
 
 `npm run seed:demo -- <url>` loads the same demo data into a running
 `npm run dev` (it needs dev sign-in, so a loopback URL).

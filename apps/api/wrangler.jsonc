@@ -1,6 +1,8 @@
 // The one Worker (ADR 0002): /api REST, /mcp, /cal, and the web app's build as
-// static assets. Local only: there is no deploy, and adding one needs the
-// owner (AGENTS.md). `npm run dev` from the root serves it (scripts/dev.mjs).
+// static assets. The top level is local: `npm run dev` from the root serves it
+// (scripts/dev.mjs). `env.production` at the end is hallway.voidprojects.ai on
+// the Void Projects account (ADR 0030); only `npm run deploy` uses it, and only
+// the owner or the orchestrator runs that (docs/process/deploy.md).
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "hallway",
@@ -57,4 +59,41 @@
   // esbuild made, so after a web rebuild it kept the manifest from startup,
   // served a new hashed bundle as index.html (a blank page) and the old
   // index.html's ETag (a stale page). Issue #85.
+
+  // Production (ADR 0030, docs/process/deploy.md). wrangler does not inherit
+  // vars, d1_databases or routes into an environment, so each is written out
+  // again here; main, assets, rules and the compatibility date are inherited.
+  // `npm run deploy:setup` writes account_id and database_id: never edit them
+  // by hand. The sign-in secrets (GITHUB_ and LINKEDIN_ CLIENT_ID and
+  // CLIENT_SECRET) are set with `npm run deploy:secrets`, never written here.
+  // DEV_SIGN_IN is never set here: scripts/deploy/deploy.test.mjs fails if it
+  // is, and `npm run smoke` checks /api/dev/sign-in answers 404.
+  "env": {
+    "production": {
+      "name": "hallway",
+      "account_id": "set-by-deploy-setup",
+      // One origin: the OAuth redirect URIs and the cookies name this host,
+      // so the workers.dev address and preview URLs stay off.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "hallway.voidprojects.ai", "custom_domain": true }],
+      // Off on purpose (ADR 0012): request logs would carry calendar feed
+      // tokens, which are in the feed's URL.
+      "observability": { "enabled": false },
+      "vars": {
+        "SESSION_URL_TEMPLATE": "https://registration.awsevents.com/flow/awsevents/reinvent2026/eventcatalog/page/eventcatalog?search={code}",
+        "SHOW_SESSION_DESCRIPTIONS": "1",
+        // "1" once the LinkedIn app has the Share on LinkedIn product (#18).
+        "LINKEDIN_POSTING": "0",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "hallway",
+          "database_id": "set-by-deploy-setup",
+          "migrations_dir": "../../migrations",
+        },
+      ],
+    },
+  },
 }

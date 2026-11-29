@@ -132,7 +132,29 @@
   color: var(--label2);
 }
 /* The "Why?" sheet's two parts (issue #87): text, left aligned, in the
-   sheet's panel, each under its own sentence-case heading. */
+   sheet's panel, each under its own sentence-case heading. A page of text
+   (Privacy, #121) sets its paragraphs the same way, in a group's panel. */
+.doc-part {
+  padding: var(--sp-1) var(--sp-4) var(--sp-3);
+}
+.doc-part ul {
+  margin: var(--sp-2) 0 0;
+  padding-left: var(--sp-5);
+}
+.doc-part li + li {
+  margin-top: var(--sp-1);
+}
+.doc-part p,
+.doc-part li {
+  font: var(--t-subhead);
+  color: var(--label);
+}
+.doc-part p {
+  margin: var(--sp-2) 0 0;
+}
+.doc-part a {
+  color: var(--tint);
+}
 .why-part {
   padding: var(--sp-3) var(--sp-4);
   border-bottom: 0.5px solid var(--sep);

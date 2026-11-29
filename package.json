@@ -25,7 +25,11 @@
     "test:e2e": "vitest run --config e2e/vitest.config.ts",
     "tiles": "node scripts/venues/cut-tiles.mjs",
     "notes": "node scripts/notes.mjs",
-    "check:no-toolbar": "node scripts/check-no-toolbar.mjs"
+    "check:no-toolbar": "node scripts/check-no-toolbar.mjs",
+    "deploy": "node scripts/deploy/deploy.mjs",
+    "deploy:setup": "node scripts/deploy/setup.mjs",
+    "deploy:secrets": "node scripts/deploy/secrets.mjs",
+    "smoke": "node scripts/deploy/smoke.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
