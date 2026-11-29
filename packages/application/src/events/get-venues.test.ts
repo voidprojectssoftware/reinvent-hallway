@@ -11,12 +11,12 @@ const events = {
 };
 
 describe("GetVenues", () => {
-  it("returns every venue and a walk each way between every two, as the contract says", async () => {
+  it("returns the six venues and the monorail, as the contract says", async () => {
     const outcome = await getVenues(events)(anonymous, { eventId: "reinvent2026" });
     if (!outcome.ok) throw new Error(outcome.error.message);
     const venues = Venues.parse(outcome.value);
-    expect(venues.venues.map((v) => v.venueId)).toContain("venetian");
-    expect(venues.walks).toHaveLength(venues.venues.length * (venues.venues.length - 1));
+    expect(venues.venues).toHaveLength(6);
+    expect(venues.monorail.stations.map((s) => s.name)).toContain("Harrah's & The LINQ");
     expect(venues.attribution).toContain("OpenStreetMap");
   });
 

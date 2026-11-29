@@ -1,8 +1,8 @@
-// The re:Invent venues Hallway can place on a map (issue #93), and the names
-// AWS writes for each. Hand-written; everything measured about them (outline,
-// centroid, walking times) is in venue-data.ts, which
-// scripts/venues/derive.mjs writes from the OpenStreetMap and routing answers
-// committed under docs/discovery/venues/. Measured by
+// The re:Invent 2026 venues Hallway can place on a map (issues #93, #116), and
+// the names AWS writes for each: the six AWS's FAQ lists, and no others.
+// Hand-written; everything measured about them (outline, center) is in
+// venue-data.ts, which scripts/venues/derive.mjs writes from the OpenStreetMap
+// answers committed under docs/discovery/venues/. Measured by
 // scripts/venues/measure.mjs, which reads the OSM ids here.
 //
 // No imports, so the measuring script can load this file as it is.
@@ -48,12 +48,6 @@ export const venueList = [
     name: "MGM Grand Conference Center",
     osm: { type: "way", id: 27897924 },
     aliases: ["mgm grand", "mgm"],
-  },
-  {
-    venueId: "mandalay-bay",
-    name: "Mandalay Bay Convention Center",
-    osm: { type: "way", id: 116660354 },
-    aliases: ["mandalay bay", "mandalay"],
   },
 ] as const;
 

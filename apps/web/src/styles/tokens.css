@@ -193,6 +193,8 @@
   --map-road-edge: #c9c0b2;
   --map-label: #4a433a;
   --map-halo: #f5f2ec;
+  /* The Las Vegas Monorail's own blue (its OSM route relation's colour). */
+  --map-monorail: #133d8c;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -205,6 +207,7 @@
     --map-road-edge: #2b2731;
     --map-label: #cfc6d8;
     --map-halo: #17151c;
+    --map-monorail: #6b9cff;
   }
 }
 :root[data-theme='dark'] {
@@ -217,4 +220,5 @@
   --map-road-edge: #2b2731;
   --map-label: #cfc6d8;
   --map-halo: #17151c;
+  --map-monorail: #6b9cff;
 }
