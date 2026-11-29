@@ -21,7 +21,7 @@ import { open } from "node:fs/promises";
 import { PMTiles, FetchSource } from "pmtiles";
 
 const source = process.argv[2] ?? "https://build.protomaps.com/20261110.pmtiles";
-// The Strip from Mandalay Bay to the Las Vegas Festival Grounds, with a margin.
+// The Strip from below MGM Grand to the Sahara monorail station, with a margin.
 // The same box as `campus` in apps/web/src/map/campus.ts.
 const south = 36.075;
 const west = -115.2;

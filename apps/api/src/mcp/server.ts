@@ -53,9 +53,9 @@ function mcpServer(handlers: Handlers, actor: Actor): McpServer {
   server.registerTool(
     "get_venues",
     {
-      title: "Get an event's venues and walking times",
+      title: "Get an event's venues and the monorail",
       description:
-        "The buildings re:Invent sessions are in (a session's `venueId` names one), each with its OpenStreetMap outline, and the walking time and distance between every two, measured center to center on OpenStreetMap footways. Use it to tell whether two sessions in a row leave time to walk between them. Walking inside a venue to the room is not counted. Campus shuttles also run between most venues.",
+        "The six buildings re:Invent 2026 sessions are in (a session's `venueId` names one; a session without one is somewhere Hallway does not map), each with its OpenStreetMap outline and center, and the Las Vegas Monorail's track and stations, which a re:Invent badge rides free. Hallway does not time walks or rides. Shuttles run between venues during conference hours; their routes and stops are in the AWS Events app, not here.",
       inputSchema: GetEventInput,
       outputSchema: asToolOutput(Venues),
       annotations: { readOnlyHint: true, openWorldHint: false },

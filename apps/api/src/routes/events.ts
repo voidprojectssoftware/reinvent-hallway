@@ -21,10 +21,10 @@ const getVenuesRoute = createRoute({
   method: "get",
   path: "/api/events/{eventId}/venues",
   operationId: "getVenues",
-  summary: "The event's venues on a map, and the walking times between them",
+  summary: "The event's venues on a map, and the monorail between them",
   request: { params: GetEventInput },
   responses: {
-    200: { description: "The venues and walks.", content: { "application/json": { schema: Venues } } },
+    200: { description: "The venues and the monorail.", content: { "application/json": { schema: Venues } } },
     ...errorResponses,
   },
 });

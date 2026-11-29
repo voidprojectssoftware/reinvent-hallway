@@ -1,11 +1,12 @@
-// A week as a campus map, one day at a time (issue #93). Loaded only when the
-// Map view opens (schedule/WeekMap.tsx), so Leaflet and the tile renderer stay
-// out of every other screen's bundle.
+// A week as a campus map, one day at a time (issues #93, #116). Loaded only
+// when the Map view opens (schedule/WeekMap.tsx), so Leaflet and the tile
+// renderer stay out of every other screen's bundle.
 //
-// The map is never the only way to read the day: beside it is the same day as
-// text, in order, with the walk between each two sessions and a warning when
-// the time between them is shorter than the walk. Tapping a venue lists its
-// sessions that day, each a link to the Session screen.
+// The map shows all six re:Invent venues every day and the Las Vegas
+// Monorail, and marks the venues with the chosen day's sessions. It is never
+// the only way to read the day: under it is the same day as text, in order.
+// Tapping a venue lists its sessions that day, each a link to the Session
+// screen, or says there is nothing there.
 import "leaflet/dist/leaflet.css";
 import type { Venues } from "@hallway/contracts";
 import { useEffect, useState, type ReactNode } from "react";
@@ -17,7 +18,7 @@ import { sessionName, sessionPath } from "../schedule/EntryCell.tsx";
 import type { CalendarEntry } from "../schedule/WeekCalendar.tsx";
 import { eventDate, formatDate, formatTime } from "../time.ts";
 import { CampusMap } from "./CampusMap.tsx";
-import { dayPath, legLabel, type Leg } from "./day-path.ts";
+import { dayAtVenues } from "./day-venues.ts";
 
 export interface MapViewProps<E extends CalendarEntry> {
   entries: readonly E[];
@@ -32,6 +33,8 @@ export interface MapViewProps<E extends CalendarEntry> {
 }
 
 type Loaded = { state: "loading" } | { state: "failed" } | { state: "ready"; venues: Venues };
+
+const faq = "https://aws.amazon.com/events/reinvent/faqs/";
 
 export default function MapView<E extends CalendarEntry>({ entries, dates, toggle, cell, foot }: MapViewProps<E>) {
   const [search, setSearch] = useSearchParams();
@@ -49,13 +52,14 @@ export default function MapView<E extends CalendarEntry>({ entries, dates, toggl
 
   const busy = (date: string) => entries.some((entry) => entry.session.startsAt && eventDate(entry.session.startsAt) === date);
   const chosen = pickDate(search.get("day"), dates, busy);
-  const venues = loaded.state === "ready" ? loaded.venues : { venues: [], walks: [] };
-  const path = dayPath(entries, chosen, venues);
-  const dayCount = path.stops.length + path.allDay.length;
-  const name = (venueId: string | undefined) => venues.venues.find((venue) => venue.venueId === venueId)?.name;
+  const venues = loaded.state === "ready" ? loaded.venues.venues : [];
+  const day = dayAtVenues(entries, chosen, { venues });
+  const dayCount = day.stops.length + day.allDay.length;
+  const name = (venueId: string | undefined) => venues.find((venue) => venue.venueId === venueId)?.name;
   // The tapped venue is in the URL (?venue=wynn), so Back closes its list.
-  const tapped = search.get("venue");
-  const pin = path.pins.find((p) => p.venueId === tapped);
+  const tapped = venues.find((venue) => venue.venueId === search.get("venue"));
+  const tappedEntries = day.venues.find((at) => at.venueId === tapped?.venueId)?.entries ?? [];
+  const weekday = formatDate(chosen).split(" ")[0];
   const select = (venueId: string | null) =>
     setSearch(
       (current) => {
@@ -79,26 +83,40 @@ export default function MapView<E extends CalendarEntry>({ entries, dates, toggl
         </div>
         <div className="group campus">
           {loaded.state === "ready" ? (
-            <CampusMap venues={loaded.venues} path={path} selected={pin?.venueId ?? null} onSelect={select} />
+            <CampusMap venues={loaded.venues} day={day} selected={tapped?.venueId ?? null} onSelect={select} />
           ) : (
             <div className="campus-wait">{loaded.state === "loading" ? "Loading the map…" : "The map could not load. The day is listed below."}</div>
           )}
         </div>
+        <p className="gfoot map-key">
+          <span className="key-monorail" aria-hidden="true" />
+          Monorail: free with your re:Invent badge
+        </p>
         <p className="gfoot">
-          Walks are measured building to building on OpenStreetMap footways (OSRM, FOSSGIS), not to the room. Campus shuttles
-          run between most venues.
+          Shuttle routes and stops are in the AWS Events app; shuttles run between venues during conference hours.{" "}
+          <a href={faq} target="_blank" rel="noreferrer">
+            AWS's re:Invent FAQ
+          </a>
         </p>
       </section>
 
-      {pin && (
+      {tapped && (
         <section className="section">
           <h2 className="ghead">
-            At {name(pin.venueId)} on {formatDate(chosen).split(" ")[0]}
+            At {tapped.name} on {weekday}
             <button type="button" className="linkbtn" onClick={() => select(null)}>
               Close
             </button>
           </h2>
-          <ul className="group">{pin.entries.map(cell)}</ul>
+          {tappedEntries.length > 0 ? (
+            <ul className="group">{tappedEntries.map(cell)}</ul>
+          ) : (
+            <div className="group">
+              <div className="empty">
+                <b>Nothing on your schedule here today</b>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -113,30 +131,26 @@ export default function MapView<E extends CalendarEntry>({ entries, dates, toggl
           </div>
         ) : (
           <ol className="group day-order">
-            {path.allDay.map((entry) => (
+            {day.allDay.map((entry) => (
               <li key={entry.sessionId}>
                 <StopRow entry={entry} number={null} venue={name(entry.session.venueId)} />
               </li>
             ))}
-            {path.stops.map((stop, index) => {
-              const leg = index > 0 ? path.legs[index - 1] : undefined;
-              return (
-                <li key={stop.entry.sessionId}>
-                  {leg && <LegRow leg={leg} />}
-                  <StopRow entry={stop.entry} number={stop.number} venue={name(stop.entry.session.venueId)} />
-                </li>
-              );
-            })}
+            {day.stops.map((stop) => (
+              <li key={stop.entry.sessionId}>
+                <StopRow entry={stop.entry} number={stop.number} venue={name(stop.entry.session.venueId)} />
+              </li>
+            ))}
           </ol>
         )}
         {foot}
       </section>
 
-      {path.unplaced.length > 0 && (
+      {day.unplaced.length > 0 && (
         <section className="section">
           <h2 className="ghead">Not on the map</h2>
-          <ul className="group">{path.unplaced.map(cell)}</ul>
-          <p className="gfoot">Hallway does not know where these venues are yet, so they have no pin and no walking time.</p>
+          <ul className="group">{day.unplaced.map(cell)}</ul>
+          <p className="gfoot">These are not at one of the six re:Invent venues the map shows.</p>
         </section>
       )}
     </>
@@ -165,14 +179,5 @@ function StopRow({ entry, number, venue }: { entry: CalendarEntry; number: numbe
         </span>
       </span>
     </Link>
-  );
-}
-
-function LegRow({ leg }: { leg: Leg<CalendarEntry> }) {
-  return (
-    <p className={leg.tight ? "leg tight" : "leg"}>
-      {leg.tight && <b>Tight: </b>}
-      {legLabel(leg)}
-    </p>
   );
 }

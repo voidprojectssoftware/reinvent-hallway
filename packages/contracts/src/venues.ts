@@ -1,6 +1,6 @@
-// The Venues resource (issue #93): where an event's sessions can be placed on
-// a map, and how long the walk is between two of them. Public facts, measured
-// from OpenStreetMap and an open router (docs/discovery/venues.md).
+// The Venues resource (issues #93, #116): the buildings an event's sessions
+// are held in, and the Las Vegas Monorail between them, for the campus map.
+// Public facts, measured from OpenStreetMap (docs/discovery/venues.md).
 import { z } from "zod";
 import { EventId } from "./event.ts";
 
@@ -20,35 +20,37 @@ export const Venue = z
     osm: z
       .object({ type: z.enum(["way", "node", "relation"]), id: z.int() })
       .meta({ description: "The OpenStreetMap element its outline comes from." }),
-    center: LatLng.meta({ description: "The middle of the outline's bounding box; walks are measured from here." }),
+    center: LatLng.meta({ description: "The middle of the outline's bounding box." }),
     outline: z.array(LatLng).meta({ description: "The building's outline, closed (the first point is repeated last)." }),
   })
   .meta({ id: "Venue", description: "A building re:Invent sessions are held in." });
 export type Venue = z.infer<typeof Venue>;
 
-export const Walk = z
+export const Monorail = z
   .object({
-    from: VenueId,
-    to: VenueId,
-    meters: z.int().min(0),
-    minutes: z.int().min(0).meta({ description: "Walking time, rounded up to the minute." }),
+    track: z.array(z.array(LatLng)).meta({ description: "The running track, one line per OpenStreetMap way." }),
+    stations: z
+      .array(
+        z.object({
+          name: z.string().meta({ description: "As OpenStreetMap names it.", example: "Harrah's & The LINQ" }),
+          osm: z.object({ type: z.enum(["way", "node", "relation"]), id: z.int() }),
+          center: LatLng,
+        }),
+      )
+      .meta({ description: "South to north." }),
   })
-  .meta({
-    id: "Walk",
-    description:
-      "Walking from one venue's center to another's on OpenStreetMap footways, as an open router measured it. Walking inside a venue to the room is not in it.",
-  });
-export type Walk = z.infer<typeof Walk>;
+  .meta({ id: "Monorail", description: "The Las Vegas Monorail, free with a re:Invent badge (AWS's FAQ)." });
+export type Monorail = z.infer<typeof Monorail>;
 
 export const Venues = z
   .object({
     eventId: EventId,
     venues: z.array(Venue),
-    walks: z.array(Walk).meta({ description: "One each way for every two venues." }),
+    monorail: Monorail,
     measuredOn: z
-      .object({ venues: z.iso.date(), walks: z.iso.date() })
-      .meta({ description: "When the outlines and the walks were measured." }),
+      .object({ venues: z.iso.date(), monorail: z.iso.date() })
+      .meta({ description: "When the venue outlines and the monorail were read from OpenStreetMap." }),
     attribution: z.string().meta({ description: "Credit to show wherever the data is shown." }),
   })
-  .meta({ id: "Venues", description: "The venues of an event Hallway can map, and the walks between them." });
+  .meta({ id: "Venues", description: "The venues of an event Hallway can map, and the monorail between them." });
 export type Venues = z.infer<typeof Venues>;
