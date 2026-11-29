@@ -40,7 +40,11 @@ measured from outside sources, a map library, and map tiles.
   into `dist/`, and the Worker serves them as static assets, so no tile
   service sees who looks at the map and no key is needed. Without them (a
   fresh checkout, CI) the map draws the venues, the path and the pins on the
-  plain land color.
+  plain land color. Protomaps keeps only recent daily builds, so the pin
+  expires: when it no longer answers, the script uses the newest daily build
+  from the last 14 days (`scripts/venues/tiles-source.mjs`, #127), and an
+  explicit source still wins. The build used is written to
+  `apps/web/public/tiles/source.json`, which ships with the tiles.
 
 **Why git-ignored, when Halloween committed its tiles.** The brief for #93
 asked for a generated artifact that needs a download to stay out of git, with
