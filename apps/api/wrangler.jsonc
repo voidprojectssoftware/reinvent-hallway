@@ -1,0 +1,99 @@
+// The one Worker (ADR 0002): /api REST, /mcp, /cal, and the web app's build as
+// static assets. The top level is local: `npm run dev` from the root serves it
+// (scripts/dev.mjs). `env.production` at the end is hallway.voidprojects.ai on
+// the Void Projects account (ADR 0030); only `npm run deploy` uses it, and only
+// the owner or the orchestrator runs that (docs/process/deploy.md).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hallway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-10",
+
+  "vars": {
+    // A session's link is this with `{code}` filled in (domain.md "Session
+    // link"): AWS's public catalog searched for the code, which opens with
+    // that session first (measured 2026-11-13, issue #103, closing #19).
+    // Changing it needs no migration, since the link is derived, never stored.
+    "SESSION_URL_TEMPLATE": "https://registration.awsevents.com/flow/awsevents/reinvent2026/eventcatalog/page/eventcatalog?search={code}",
+    // The off switch for session descriptions (issue #103): "0" hides them
+    // from session search and get, the only reads that carry them, so from
+    // REST, MCP and the web at once. Anything else, or unset, shows them.
+    "SHOW_SESSION_DESCRIPTIONS": "1",
+  },
+
+  // D1, read as `env.DB`. No database_id: locally wrangler keeps it under
+  // --persist-to, which scripts/dev.mjs points inside this worktree.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hallway",
+      "migrations_dir": "../../migrations",
+    },
+  ],
+
+  // apps/web's build (ADR 0005). Assets answer first, except on the paths
+  // below, which are the Worker's; any other path that is not a file gets
+  // index.html, the SPA's client-side route. scripts/dev.mjs builds apps/web
+  // here before wrangler starts (it refuses a missing directory) and keeps
+  // rebuilding it on change.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // /@* is the web app's, but served by the Worker: src/person-page.ts.
+    // /.well-known/* is the Worker's so it answers a JSON 404, not the SPA:
+    // an MCP client looking for OAuth metadata there must not parse HTML (hunt F13).
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/cal/*", "/og/*", "/@*", "/.well-known/*"],
+  },
+
+  // The share card's font files arrive as ArrayBuffers (src/sharing/
+  // worker-renderer.ts); a `.wasm` import is a compiled module by default.
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+
+  // No "build" command here. The share card's fallback fonts (ADR 0012) are
+  // copied into the assets directory by whatever starts wrangler
+  // (scripts/copy-card-fonts.mjs: apps/api/scripts/dev.mjs,
+  // scripts/aspire-api.mjs, e2e/hallway-worker.ts and `npm run build`). With a
+  // custom build, wrangler 4.160 to 4.162 never reloads the assets after a
+  // change under ../web/dist: its asset watcher refreshes only a bundle its own
+  // esbuild made, so after a web rebuild it kept the manifest from startup,
+  // served a new hashed bundle as index.html (a blank page) and the old
+  // index.html's ETag (a stale page). Issue #85.
+
+  // Production (ADR 0030, docs/process/deploy.md). wrangler does not inherit
+  // vars, d1_databases or routes into an environment, so each is written out
+  // again here; main, assets, rules and the compatibility date are inherited.
+  // `npm run deploy:setup` writes account_id and database_id: never edit them
+  // by hand. The sign-in secrets (GITHUB_ and LINKEDIN_ CLIENT_ID and
+  // CLIENT_SECRET) are set with `npm run deploy:secrets`, never written here.
+  // DEV_SIGN_IN is never set here: scripts/deploy/deploy.test.mjs fails if it
+  // is, and `npm run smoke` checks /api/dev/sign-in answers 404.
+  "env": {
+    "production": {
+      "name": "hallway",
+      "account_id": "49282d798162eda42b6ff7c4e2050139",
+      // One origin: the OAuth redirect URIs and the cookies name this host,
+      // so the workers.dev address and preview URLs stay off.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "hallway.voidprojects.ai", "custom_domain": true }],
+      // Off on purpose (ADR 0012): request logs would carry calendar feed
+      // tokens, which are in the feed's URL.
+      "observability": { "enabled": false },
+      "vars": {
+        "SESSION_URL_TEMPLATE": "https://registration.awsevents.com/flow/awsevents/reinvent2026/eventcatalog/page/eventcatalog?search={code}",
+        "SHOW_SESSION_DESCRIPTIONS": "1",
+        // "1" once the LinkedIn app has the Share on LinkedIn product (#18).
+        "LINKEDIN_POSTING": "0",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "hallway",
+          "database_id": "2dab481f-543e-4512-ad33-9bfbd183f1e7",
+          "migrations_dir": "../../migrations",
+        },
+      ],
+    },
+  },
+}

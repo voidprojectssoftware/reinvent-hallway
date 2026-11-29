@@ -1,0 +1,1121 @@
+/* What the app needs that the design did not draw, built only from
+   tokens.css. tokens.css and components.css beside this are the design's,
+   ported unchanged; this file is the only place the app adds to them. */
+
+/* A text field filling a cell, as iOS draws one in a grouped form. The design
+   has no form (dev sign-in is the first). */
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  margin-block: -11px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: var(--t-body);
+  color: var(--label);
+}
+.field::placeholder {
+  color: var(--label2);
+}
+
+/* A disabled action keeps its text readable (secondary label, AA on the
+   cell) rather than fading it, as the design does for hidden entries. */
+.cell.action:disabled {
+  color: var(--label2);
+  cursor: default;
+}
+
+/* A refusal under a form. --red is AA on the grouped background in both
+   schemes (4.83:1 light, 6.16:1 dark). */
+.gfoot.error {
+  color: var(--red);
+}
+
+/* A field's name at the head of its row in the profile form, wide enough for
+   "Profile URL" so the fields line up, as iOS's contact editor does. */
+.form-k {
+  flex: none;
+  width: 96px;
+  font: var(--t-body);
+  color: var(--label);
+}
+
+/* A URL under a cell's title (the calendar link) breaks anywhere rather than
+   pushing the cell wider than the screen at 390. */
+.cellsub.url {
+  overflow-wrap: anywhere;
+}
+
+/* A segmented button while the change it asked for is on its way. */
+.seg button:disabled {
+  cursor: default;
+}
+
+/* The share sheet's destructive action (reset the invite link), in the red
+   the grouped lists use for one (.cell.action.danger), AA on the cell. */
+.sheet-b.danger {
+  color: var(--red);
+}
+.sheet-b:disabled {
+  color: var(--label2);
+  cursor: default;
+}
+/* What the last action in the sheet did, or why it failed, under its title. */
+.sheet-note {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--label);
+}
+.sheet-note.error {
+  color: var(--red);
+}
+/* The share sheet's two pictures side by side, each captioned for what it
+   is: the link preview others get, and my own week to save. They come
+   under the actions, over Save picture. */
+.sheet-pics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 0.5px solid var(--sep);
+}
+.sheet-pics figure {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+}
+.sheet-pics img,
+.sheet-pic-wait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 627;
+  border-radius: 6px;
+  border: 0.5px solid var(--sep);
+}
+.sheet-pic-wait {
+  background: var(--fill);
+}
+.sheet-pics figcaption {
+  font: var(--t-footnote);
+  color: var(--label2);
+}
+/* Who can see my week, in the share sheet: one row, as a settings row,
+   opening Settings (#113, finding 8). */
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 50px;
+  padding: 0 var(--sp-4);
+  border-top: 0.5px solid var(--sep);
+  border-bottom: 0.5px solid var(--sep);
+  font: var(--t-body);
+  color: var(--label);
+}
+.sheet-row:active {
+  background: var(--fill);
+}
+.sheet-row-k {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-row-k,
+.sheet-row-v {
+  white-space: nowrap;
+}
+.sheet-row-v {
+  color: var(--label2);
+}
+/* The "Why?" sheet's two parts (issue #87): text, left aligned, in the
+   sheet's panel, each under its own sentence-case heading. A page of text
+   (Privacy, #121) sets its paragraphs the same way, in a group's panel. */
+.doc-part {
+  padding: var(--sp-1) var(--sp-4) var(--sp-3);
+}
+.doc-part ul {
+  margin: var(--sp-2) 0 0;
+  padding-left: var(--sp-5);
+}
+.doc-part li + li {
+  margin-top: var(--sp-1);
+}
+.doc-part p,
+.doc-part li {
+  font: var(--t-subhead);
+  color: var(--label);
+}
+.doc-part p {
+  margin: var(--sp-2) 0 0;
+}
+.doc-part a {
+  color: var(--tint);
+}
+.why-part {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 0.5px solid var(--sep);
+  scroll-margin-top: var(--sp-2);
+}
+.why-part h2 {
+  margin: 0;
+  font: var(--t-headline);
+  color: var(--label);
+}
+.why-part p {
+  margin: var(--sp-2) 0 0;
+  font: var(--t-subhead);
+  color: var(--label);
+}
+/* On a shorter window a sheet scrolls rather than losing its top off
+   screen; the panel is the dialog that takes focus, so the keyboard scrolls
+   it too (Sheet.tsx, issue #97). */
+.sheet-in {
+  max-height: calc(100dvh - var(--nav-h) - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+}
+/* No ring round the panel itself: it takes focus only so the keyboard can
+   scroll it (Tab never lands there), and a ring drawn round the whole sheet
+   on opening would be new to how a sheet looks. Its controls keep theirs. */
+.sheet-in:focus-visible {
+  outline: none;
+  border-radius: 0;
+}
+
+/* The Connections.csv picker: a label drawn as an action row, over a
+   visually hidden file input. The row shows the keyboard focus the input
+   has, and a pointer, as a button row would. */
+label.cell.action {
+  cursor: pointer;
+}
+label.cell.action.busy {
+  color: var(--label2);
+  cursor: default;
+}
+li:has(> input.vh:focus-visible) > label.cell {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
+}
+
+/* "Try again" after a refusal: a button that reads as a link in the
+   sentence, with a 44 px target (the design's tap size) around it. */
+.linkbtn {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: var(--tint);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.linkbtn::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
+/* While the next screen loads, the one being left dims (after a moment, so
+   a fast answer does not flicker) and the tapped tab takes the tint. */
+main {
+  transition: opacity 0.2s;
+}
+body.loading main {
+  opacity: 0.55;
+  transition-delay: 0.15s;
+}
+.tabbar:has(a.pending) a[aria-current='page'] {
+  color: var(--label2);
+}
+.tabbar a.pending {
+  color: var(--tint);
+}
+@media (min-width: 1000px) {
+  .tabbar:has(a.pending) a[aria-current='page'] {
+    background: transparent;
+    color: var(--label);
+  }
+  .tabbar:has(a.pending) a[aria-current='page'] svg {
+    color: var(--tint);
+  }
+  .tabbar a.pending {
+    background: var(--fill);
+    color: var(--label);
+  }
+}
+
+/* The first load's "Loading", shown only once it has taken a moment. */
+.loading-note {
+  margin: var(--sp-5) var(--sp-4) 0;
+  font: var(--t-subhead);
+  color: var(--label2);
+  animation: appear 0.2s 0.4s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main,
+  body.loading main {
+    transition: none;
+  }
+}
+
+/* Sign-in provider buttons (#61). Each is its provider's published button,
+   so its colors are the provider's, not tokens: Google's and Microsoft's
+   light and dark themes as their guidelines give them, LinkedIn's blue,
+   GitHub's black with the white mark (GitHub allows the mark in black or
+   white only). Every one is the same height and weight, as Google asks of
+   the buttons beside its own, and 44 px tall for the tap target. The font
+   is the system font: Hallway loads none (docs/design/README.md), so
+   Google's Google Sans and Microsoft's Segoe UI are the two rules not kept. */
+.pbtns {
+  display: grid;
+  gap: var(--sp-3);
+}
+.pbtn {
+  --pbtn-bg: #ffffff;
+  --pbtn-line: #747775;
+  --pbtn-text: #1f1f1f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--pbtn-line);
+  border-radius: 4px;
+  background: var(--pbtn-bg);
+  color: var(--pbtn-text);
+  font: 500 16px/20px var(--font);
+  letter-spacing: 0;
+}
+.pmark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.pbtn.microsoft {
+  --pbtn-line: #8c8c8c;
+  --pbtn-text: #5e5e5e;
+  /* Microsoft's button is square-cornered, with 12 px from mark to text. */
+  border-radius: 0;
+  gap: 12px;
+}
+.pbtn.microsoft .pmark {
+  width: 21px;
+  height: 21px;
+}
+.pbtn.linkedin {
+  --pbtn-bg: #0a66c2;
+  --pbtn-line: #0a66c2;
+  --pbtn-text: #ffffff;
+}
+.pbtn.linkedin:active {
+  --pbtn-bg: #004182;
+}
+.pbtn.github {
+  --pbtn-bg: #24292f;
+  --pbtn-line: #24292f;
+  --pbtn-text: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pbtn.google {
+    --pbtn-bg: #131314;
+    --pbtn-line: #8e918f;
+    --pbtn-text: #e3e3e3;
+  }
+  :root:not([data-theme='light']) .pbtn.microsoft {
+    --pbtn-bg: #2f2f2f;
+    --pbtn-line: #2f2f2f;
+    --pbtn-text: #ffffff;
+  }
+  /* GitHub's black would sink into the dark page; GitHub's own dark
+     buttons carry a light border. */
+  :root:not([data-theme='light']) .pbtn.github {
+    --pbtn-line: #8e918f;
+  }
+}
+:root[data-theme='dark'] .pbtn.google {
+  --pbtn-bg: #131314;
+  --pbtn-line: #8e918f;
+  --pbtn-text: #e3e3e3;
+}
+:root[data-theme='dark'] .pbtn.microsoft {
+  --pbtn-bg: #2f2f2f;
+  --pbtn-line: #2f2f2f;
+  --pbtn-text: #ffffff;
+}
+:root[data-theme='dark'] .pbtn.github {
+  --pbtn-line: #8e918f;
+}
+
+/* A provider's mark in Settings' sign-in methods, on the white tile every
+   one of the marks is published on (Google's "G" may only sit on white).
+   LinkedIn's "in" is its blue there, GitHub's mark black. */
+.ico.brand {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 0.5px var(--sep);
+}
+.ico.brand svg {
+  width: 18px;
+  height: 18px;
+}
+.ico.brand.linkedin {
+  color: #0a66c2;
+}
+.ico.brand.github {
+  color: #1f2328;
+}
+
+/* List, Calendar or Map on a week (#91, #93): three icon buttons joined like
+   a segmented control, the chosen one filled with the tint, at the right of
+   the day's header row (the owner asked for it there, 2026-11-13). Each is
+   40 by 32 px, so a long day name still fits beside them at 390, and its
+   tap target is stretched to 44 by 44 by ::after. */
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: 6px;
+}
+.day-head .ghead.big {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: var(--sp-2);
+  row-gap: 0;
+  margin: 0;
+}
+/* The day keeps its line; the count goes under it when the two do not fit. */
+.day-head .day-name {
+  white-space: nowrap;
+}
+/* At phone widths a Title 3 "Wednesday 2 December" and the switch do not fit
+   on one line, so the day drops to Headline size there. */
+@media (max-width: 429px) {
+  .day-head .ghead.big {
+    font: var(--t-headline);
+  }
+}
+/* One day's header is its count only, in the group header's footnote style:
+   the pressed chip just above says the day (#114). */
+.day-head .day-count {
+  margin: 0 0 0 var(--sp-4);
+}
+
+/* The day chips stay under the nav bar while a day scrolls (#114), on My
+   week, a person's calendar and map, and Sessions: on a twelve-session day
+   another day is otherwise seven screens back up. They reach the gutters so
+   nothing shows beside them, and once the page has scrolled they take the
+   bar's blur and the hairline the bar gives up. */
+.days {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 10;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  background: var(--bg);
+}
+body:has(.nav.scrolled) .days {
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0.5px 0 var(--sep);
+}
+body:has(main .days) .nav.scrolled {
+  border-bottom-color: transparent;
+}
+.days + .section {
+  margin-top: var(--sp-3);
+}
+.week-view {
+  flex: none;
+  display: inline-flex;
+  background: var(--fill);
+  border-radius: var(--r-seg);
+  padding: 2px;
+  gap: 2px;
+}
+.week-view button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--label);
+}
+.week-view button::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.week-view button svg {
+  width: 20px;
+  height: 20px;
+}
+.week-view button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--on-tint);
+  box-shadow: var(--shadow-sm);
+}
+/* The person page's week line, with the switch at its right. */
+.day-head .week-note {
+  margin: 0;
+}
+/* "On from 9:30 to 10 AM": the list a calendar's "+N more" opened. */
+.slot-note {
+  margin-bottom: var(--sp-2);
+}
+
+/* The calendar view of a week (#91). A grouped cell holding the hour axis
+   and one column per day; every 30 minutes is a gridline, 48 px apart, so a
+   "+N more" slot is a full tap target. Blocks are placed from calendar.ts's
+   numbers: --top and --len in minutes, --lane of --lanes across the day. */
+.cal {
+  --ppm: 1.6px; /* pixels per minute: 48 px a slot */
+  --axis: 44px;
+  background: var(--cell);
+  border-radius: var(--r-cell);
+  /* clip, not hidden: hidden would make this the sticky header's scroller. */
+  overflow: clip;
+}
+.cal-row {
+  display: grid;
+  grid-template-columns: var(--axis) repeat(var(--days), minmax(0, 1fr));
+}
+.cal-head {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 3;
+  background: var(--cell);
+  border-bottom: 0.5px solid var(--sep);
+}
+.cal-dayhead {
+  padding: var(--sp-2) var(--sp-1);
+  text-align: center;
+  font: var(--t-footnote);
+  color: var(--label2);
+}
+.cal-dayhead b {
+  font: 600 17px/1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+}
+.cal-dayhead.today b {
+  color: var(--tint);
+}
+.cal-allday {
+  border-bottom: 0.5px solid var(--sep);
+}
+.cal-axis-label {
+  padding: var(--sp-2) var(--sp-1);
+  font: var(--t-caption);
+  color: var(--label2);
+}
+.cal-allday-day {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  border-left: 0.5px solid var(--sep);
+}
+.cal-allday-day .cal-block {
+  position: relative;
+  inset: auto;
+  height: var(--tap);
+}
+.cal-body {
+  height: calc(var(--slots) * 30 * var(--ppm));
+}
+.cal-axis {
+  position: relative;
+}
+.cal-axis span {
+  position: absolute;
+  top: calc(var(--at) * 30 * var(--ppm) + 2px);
+  right: 6px;
+  font: var(--t-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--label2);
+  white-space: nowrap;
+}
+/* The gridlines: an hour line in the separator color, a half-hour line
+   fainter between them. */
+.cal-day {
+  position: relative;
+  border-left: 0.5px solid var(--sep);
+  background-image:
+    linear-gradient(to bottom, var(--sep) 0.5px, transparent 0.5px),
+    linear-gradient(to bottom, var(--fill) 0.5px, transparent 0.5px);
+  background-size:
+    100% calc(60 * var(--ppm)),
+    100% calc(30 * var(--ppm));
+}
+.cal-day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cal-slot {
+  position: absolute;
+  top: calc(var(--top) * var(--ppm));
+  height: max(calc(var(--len) * var(--ppm)), 24px);
+  left: calc(var(--lane) / var(--lanes) * 100%);
+  width: calc(100% / var(--lanes));
+}
+
+/* A session's block. Reserved and interested differ as in the list: in
+   words (the name says which, and reserved carries the check), on the
+   badges' own colors, made opaque so gridlines do not run through text.
+   Measured (light / dark): --label2 on the interested fill 5.15 / 4.99,
+   on the reserved green 5.22 / 4.74; green on it 4.78 / 5.94; the clash
+   orange on the fill 4.58 / 6.25; the tint on "+N more" 4.78 / 5.03. */
+.cal-block {
+  container-type: size;
+  position: absolute;
+  inset: 1px 2px 1px 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  padding: 3px 5px 3px 8px;
+  border-radius: 6px;
+  background: linear-gradient(var(--fill), var(--fill)), var(--cell);
+  color: var(--label);
+  font: var(--t-caption);
+  box-shadow: inset 3px 0 0 var(--label3);
+}
+.cal-block.reserved {
+  background: linear-gradient(var(--green-bg), var(--green-bg)), var(--cell);
+  box-shadow: inset 3px 0 0 var(--green);
+}
+/* A hidden entry, its owner's only: a dashed edge, the title in the
+   secondary label, and "Hidden from others" in words, as in the list. */
+.cal-block.hidden-entry {
+  background: var(--cell);
+  outline: 1px dashed var(--label2);
+  outline-offset: -1px;
+}
+.cal-block.hidden-entry .cal-b-title {
+  color: var(--label2);
+}
+/* Past midnight: the bottom edge is cut and dashed, as the session goes on. */
+.cal-block.past-midnight {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom: 2px dashed var(--label2);
+}
+.cal-block:active {
+  filter: brightness(0.95);
+}
+.cal-block:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 0;
+  z-index: 2;
+}
+.cal-b-top {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--label2);
+}
+.cal-b-top .code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-block.reserved .cal-b-top {
+  color: var(--green);
+}
+.cal-b-top svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+.cal-b-going {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 2px;
+  color: var(--label2);
+}
+.cal-b-title {
+  font: 600 13px/1.25 var(--font);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+/* A long word in a narrow block is hyphenated rather than cut anywhere; a
+   wider block wraps at spaces only ("to-kens" read badly at 190 px). */
+@container (max-width: 120px) {
+  .cal-b-title {
+    hyphens: auto;
+  }
+}
+.cal-b-place,
+.cal-b-flag {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--label2);
+}
+.cal-b-flag.clash {
+  font-weight: 600;
+  color: var(--orange);
+}
+/* What fits: a shorter block drops the place, then the flags, then lines
+   of title; the full name is always the block's accessible name. */
+@container (max-height: 90px) {
+  .cal-b-title {
+    -webkit-line-clamp: 2;
+  }
+  /* A short hidden block has no line for the words; its eye glyph and
+     dashed edge still say it (#114). */
+  .cal-b-place,
+  .cal-b-flag.hidden-flag {
+    display: none;
+  }
+}
+@container (max-height: 52px) {
+  .cal-b-title {
+    -webkit-line-clamp: 1;
+  }
+  .cal-b-flag {
+    display: none;
+  }
+}
+@container (max-height: 30px) {
+  .cal-b-title {
+    display: none;
+  }
+}
+/* A narrow block says "Clash" rather than a cut-off "Same time as…"; the
+   blocks beside it and its accessible name say with what. */
+.cal-b-flag.narrow-only {
+  display: none;
+}
+@container (max-width: 150px) {
+  .cal-b-flag.wide-only {
+    display: none;
+  }
+  .cal-b-flag.narrow-only {
+    display: block;
+  }
+}
+@container (max-width: 80px) {
+  .cal-b-going {
+    display: none;
+  }
+}
+
+/* "+N more": the sessions a crowded slot could not fit, opening the list at
+   that half hour. The slot's full 48 px height is the tap target. */
+.cal-more {
+  position: absolute;
+  inset: 1px 2px 1px 1px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--tint-bg);
+  color: var(--tint);
+  font: 600 12px/1.1 var(--font);
+  text-align: center;
+}
+
+/* The time now, during the event: a red line with a dot at its start, as
+   Calendar draws it. */
+.cal-now {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(var(--top) * var(--ppm));
+  border-top: 2px solid var(--red);
+  pointer-events: none;
+}
+.cal-now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+/* Side by side, the week takes the room a wide screen has, up to 1040 px,
+   rather than the 720 px reading column. */
+main:has(.cal.week),
+body:has(.cal.week) .nav-row {
+  max-width: 1040px;
+}
+
+/* The composer (ADR 0026). The picture for the selection, as large as the
+   column allows, at the card's own ratio so nothing jumps when it loads. */
+.post-pic {
+  margin: 0;
+}
+.post-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 627;
+  border-radius: var(--r-cell);
+  border: 0.5px solid var(--sep);
+  background: var(--fill);
+}
+/* The post's text, filling its cell as a grouped form's field does. */
+.post-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 14em;
+  padding: 11px var(--sp-4);
+  border: 0;
+  background: transparent;
+  font: var(--t-body);
+  color: var(--label);
+  resize: vertical;
+}
+.post-text:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
+  border-radius: var(--r-cell);
+}
+/* A session's tick in the composer's list: an empty ring, filled when chosen. */
+.pick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--label3);
+  color: var(--cell);
+}
+.pick.on {
+  border-color: var(--tint);
+  background: var(--tint);
+}
+.pick svg {
+  width: 14px;
+  height: 14px;
+}
+.cell.action.lead svg {
+  width: 20px;
+  height: 20px;
+}
+/* What came back from LinkedIn when nothing was posted, above the form. */
+.post-banner {
+  margin-top: var(--sp-4);
+}
+.post-vis {
+  margin-top: var(--sp-5);
+}
+.post-vis > .gfoot {
+  margin-top: 0;
+}
+/* The composer's main actions, held above the tab bar while the page
+   scrolls (#113, finding 15), on the bar's material. */
+.post-bar {
+  position: sticky;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  margin: var(--sp-5) calc(-1 * var(--gutter)) 0;
+  padding: var(--sp-2) var(--gutter);
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--sep);
+}
+.post-bar .btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: var(--sp-3);
+  white-space: nowrap;
+}
+/* At 320 px two labels and their icons are wider than the row; the words stay. */
+@media (max-width: 359px) {
+  .post-bar .btn svg {
+    display: none;
+  }
+}
+.post-bar .gfoot:empty {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .post-bar {
+    bottom: 0;
+  }
+}
+/* The composer's day chips sit under a footnote, not a title. */
+.post-days {
+  margin-top: var(--sp-5);
+}
+
+/* A person on Network with buttons (PersonRow.tsx, #113): the avatar and
+   the text are one link, and the link's ::after stretches over the whole
+   cell, so the row is its target; the buttons are positioned, so they paint
+   above it and keep their own taps. 48 px is the avatar and the gap after
+   it, so text and buttons line up when the buttons go under the text. */
+.person-row {
+  row-gap: var(--sp-2);
+}
+.person-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: inherit;
+}
+.person-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.person-link:active {
+  opacity: 0.6;
+}
+/* Two buttons beside the text would squeeze the name into four lines, so a
+   request's go under it. */
+.person-row.below {
+  flex-wrap: wrap;
+}
+.person-row.below > .person-link {
+  flex-basis: 100%;
+}
+.person-row > .cell-actions {
+  margin: 0 0 0 48px;
+}
+/* On a narrow phone (an iPhone SE) a pill beside a name and the line under
+   it wrapped them into three lines (finding 18), so there the pill goes
+   under the text. A name alone fits beside it and stays. */
+@media (max-width: 379px) {
+  .person-row:has(.cellsub) {
+    flex-wrap: wrap;
+  }
+  .person-row:has(.cellsub) > .person-link {
+    flex-basis: 100%;
+  }
+  .person-row:has(.cellsub) > .minibtn {
+    margin-left: 48px;
+  }
+}
+
+/* Find a session's day row has six chips with "Any day": at 375 px six
+   52 px chips and 8 px gaps are wider than the column (#113, finding 2).
+   The chip itself says "All" in the dates' style (Sessions.tsx). */
+.days:has(.day.any) {
+  gap: clamp(4px, 1.5vw, 8px);
+}
+.days:has(.day.any) .day {
+  min-width: 0;
+}
+/* With "Any day", the results come under a heading per day (finding 3); the
+   first sits close under the count. */
+.day-group:first-of-type {
+  margin-top: var(--sp-3);
+}
+
+/* The Map view of a week (#93, #116). The map sits in a grouped cell, 460 px
+   tall at every width: the six venues run 3 km north to south, and 460 fits
+   them all at zoom 14 (zoom snaps to whole levels), where the northern four
+   no longer cover each other. The day in order is a list of stops under it. */
+.campus {
+  position: relative;
+  isolation: isolate; /* keeps Leaflet's z-indexes under the tab bar and sheets */
+}
+.campus-map,
+.campus-wait,
+.campus-map.leaflet-container {
+  height: 460px;
+  background: var(--map-land);
+}
+.campus-wait {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  font: var(--t-subhead);
+  color: var(--label2);
+  text-align: center;
+}
+.campus-map.leaflet-container .leaflet-control-attribution {
+  background: var(--cell);
+  color: var(--label2);
+  font: var(--t-caption);
+  font-weight: 400;
+}
+.campus-map.leaflet-container .leaflet-control-attribution a {
+  color: var(--tint);
+}
+.campus-map.leaflet-container .leaflet-bar a {
+  background: var(--cell);
+  color: var(--label);
+  border-color: var(--sep);
+}
+/* A venue's marker, centered on the venue: a tint pill with its sessions'
+   numbers in the day's order (and a count badge when several share it), or a
+   quiet dot when nothing of the day is there. Its name sits beside it on the
+   side .left or .right says, always shown. */
+.venue-pin {
+  position: relative;
+  width: max-content !important; /* Leaflet sets a fixed size on a divIcon */
+  height: auto !important;
+  translate: -50% -50%;
+  cursor: pointer;
+}
+.venue-pin .pin-order {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--on-tint);
+  font: 700 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--cell), var(--shadow-sm);
+}
+.venue-pin .pin-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cell);
+  box-shadow: inset 0 0 0 3px var(--label2), var(--shadow-sm);
+}
+/* A tap target of at least 44 by 44 around the small marks. */
+.venue-pin::after {
+  content: '';
+  position: absolute;
+  inset: -15px;
+}
+.venue-pin .pin-count {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--cell);
+  color: var(--label);
+  font: 700 12px/1 var(--font);
+  box-shadow: 0 0 0 1.5px var(--tint);
+}
+.venue-pin .pin-name {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 2px 5px;
+  border-radius: var(--r-badge);
+  background: var(--cell);
+  color: var(--label);
+  font: 600 12px/1.2 var(--font);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--sep), var(--shadow-sm);
+}
+.venue-pin.right .pin-name {
+  left: calc(100% + 4px);
+}
+.venue-pin.left .pin-name {
+  right: calc(100% + 4px);
+}
+.venue-pin.idle .pin-name {
+  color: var(--label2);
+  font-weight: 500;
+}
+.venue-pin.selected {
+  z-index: 2000 !important;
+}
+.venue-pin.selected .pin-order,
+.venue-pin.selected .pin-dot {
+  box-shadow: 0 0 0 3px var(--cell), 0 0 0 5px var(--tint);
+}
+.venue-pin.selected .pin-name {
+  color: var(--label);
+  box-shadow: 0 0 0 1.5px var(--tint), var(--shadow-sm);
+}
+.venue-pin:focus-visible {
+  outline: none;
+}
+.venue-pin:focus-visible .pin-order,
+.venue-pin:focus-visible .pin-dot {
+  outline: 3px solid var(--tint);
+  outline-offset: 4px;
+}
+/* A monorail station's name, beside its dot, from zoom 16 (.named). */
+.campus-map .station-name {
+  display: none;
+  width: max-content !important;
+  height: auto !important;
+  translate: calc(-100% - 8px) -50%;
+  padding: 1px 5px;
+  border-radius: var(--r-badge);
+  background: var(--cell);
+  color: var(--map-monorail);
+  font: 600 11px/1.2 var(--font);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--sep);
+}
+.campus-map.named .station-name {
+  display: block;
+}
+/* The legend under the map: a swatch of the monorail's line. */
+.map-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.key-monorail {
+  flex: none;
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--map-monorail);
+}
+.day-order .stop {
+  --inset: 56px;
+  align-items: flex-start;
+}
+.stop-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--on-tint);
+  font: 700 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.stop-n.allday {
+  background: var(--fill);
+  color: var(--label2);
+}
+.stop-when {
+  font: var(--t-footnote);
+  font-variant-numeric: tabular-nums;
+  color: var(--label2);
+}

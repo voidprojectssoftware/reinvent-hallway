@@ -3,4 +3,13 @@ node_modules/
 dist/
 .bodies/
 .dev.vars
+# wrangler dev --env production reads .dev.vars.production (docs/process/deploy.md).
+.dev.vars.*
+!.dev.vars.example
 *.log
+.claude/worktrees/
+.aspire/
+.state/
+
+# Campus map tiles, cut by `npm run tiles` (scripts/venues/cut-tiles.mjs, ADR 0029).
+apps/web/public/tiles/
